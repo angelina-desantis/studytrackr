@@ -51,6 +51,6 @@ Reflection & Feedback
 
 
 Reflection & Feedback
-Simple rating or multiple-choice post-session prompts are used to monitor focus levels and session quality.
+ - Simple rating or multiple-choice post-session prompts are used to monitor focus levels and session quality.
 
 
