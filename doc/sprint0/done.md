@@ -14,7 +14,7 @@ Architecture and Code Quality
 
  - Version Control:
     - Code is committed to the team GitHub repository only when fully functional and reviewed by other team members
-_________________________________________________________________________
+____________________________________________________________________________________________________________________________________
 
 For the final StudyTrackr release, we are putting these particular features into practice. 
 
@@ -48,9 +48,3 @@ Upcoming Schedule
 
 Reflection & Feedback
  - Simple rating or multiple-choice post-session prompts are used to monitor focus levels and session quality.
-
-
-Reflection & Feedback
- - Simple rating or multiple-choice post-session prompts are used to monitor focus levels and session quality.
-
-
