@@ -1,0 +1,16 @@
+[0218/165016.445:INFO:ddg\webview\webview_embedded\com\com_cef_view_environment.cc:229] Created environment, environments size: 1
+[0218/165016.839:INFO:ddg\webview\webview_embedded\com\com_cef_view_environment.cc:229] Created environment, environments size: 2
+[0218/165020.503:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:273] [DPI-DBG] ComCefViewController::UpdateControllerVisibility: env=Env: 1  h=3 browser_hwnd=0x0x1080e parent_hwnd=0x0x1080c IsIconic=0 visibility=0 pre_hidden_prior=2
+[0218/165020.503:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:77] [DPI-DBG] ComCefViewController::put_WebContentVisibility: env=Env: 1  h=3 browser_hwnd=0x0x1080e parent_hwnd=0x0x1080c visibility=2 pre_hidden_prior=2
+[0218/165022.305:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:273] [DPI-DBG] ComCefViewController::UpdateControllerVisibility: env=Env: 2  h=1 browser_hwnd=0x0x10820 parent_hwnd=0x0x1081e IsIconic=0 visibility=0 pre_hidden_prior=2
+[0218/165022.305:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:77] [DPI-DBG] ComCefViewController::put_WebContentVisibility: env=Env: 2  h=1 browser_hwnd=0x0x10820 parent_hwnd=0x0x1081e visibility=2 pre_hidden_prior=2
+[0218/165022.500:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:77] [DPI-DBG] ComCefViewController::put_WebContentVisibility: env=Env: 2  h=1 browser_hwnd=0x0x10820 parent_hwnd=0x0x1081e visibility=1 pre_hidden_prior=2
+[0218/165036.839:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:77] [DPI-DBG] ComCefViewController::put_WebContentVisibility: env=Env: 1  h=2 browser_hwnd=0x0x20722 parent_hwnd=0x0x50406 visibility=2 pre_hidden_prior=-1
+[0218/165042.014:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:273] [DPI-DBG] ComCefViewController::UpdateControllerVisibility: env=Env: 1  h=4 browser_hwnd=0x0x60406 parent_hwnd=0x0x30722 IsIconic=0 visibility=0 pre_hidden_prior=2
+[0218/165042.014:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:77] [DPI-DBG] ComCefViewController::put_WebContentVisibility: env=Env: 1  h=4 browser_hwnd=0x0x60406 parent_hwnd=0x0x30722 visibility=2 pre_hidden_prior=2
+[0218/165047.949:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:273] [DPI-DBG] ComCefViewController::UpdateControllerVisibility: env=Env: 1  h=5 browser_hwnd=0x0x40722 parent_hwnd=0x0x70406 IsIconic=0 visibility=0 pre_hidden_prior=2
+[0218/165047.949:INFO:ddg\webview\webview_embedded\com\com_cef_view_controller.cc:77] [DPI-DBG] ComCefViewController::put_WebContentVisibility: env=Env: 1  h=5 browser_hwnd=0x0x40722 parent_hwnd=0x0x70406 visibility=2 pre_hidden_prior=2
+[0218/165049.045:WARNING:ddg\webview\common\ipc\channel.cc:220] Channel disconnected
+[0218/165049.046:WARNING:ddg\webview\webview_embedded\browser_instance.cc:253] Env: 2 BrowserInstance: channel error: Disconnected
+[0218/165049.300:WARNING:ddg\webview\webview_embedded\environment.cc:43] Env: 2 Environment destroyed
+[0218/165049.360:WARNING:ddg\webview\webview_embedded\environment.cc:43] Env: 1 Environment destroyed
