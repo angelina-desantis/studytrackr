@@ -16,3 +16,5 @@
 - [https://discord.gg/7EpZ6E2MyD]
 
 ## Team Trello Invite Link 
+
+- [https://trello.com/invite/b/699768d778f3875bcfac75ae/ATTI6574752d7fd3bbac5753f9395096e71b1D9DC839/studytrackr-board]
