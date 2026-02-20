@@ -6,8 +6,6 @@ We’ve connected these 3 tools and created a simple, temporary UI using React t
 
 You can double check this by opening pgAdmin 4, and going to our temporary “Subject” table that we’ve created in our back-end. After refreshing, there should be a new row added to the table that includes the course, and an id assigned to that row.  
 
-These setup starter files are in the main "studytrackr" directory in this repository.
-
 This screenshot shows the spring boot project working on port 8080:
 
 <img width="1782" height="135" alt="8080" src="https://github.com/user-attachments/assets/829b7ec5-da73-4cd7-b14e-853bbb7b9dac" />
