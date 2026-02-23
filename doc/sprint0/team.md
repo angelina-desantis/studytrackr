@@ -8,7 +8,7 @@
 | Angelina De Santis     | A       | 220288684  | adsantis@my.yorku.ca | 647-667-1403        | ummmlinaha       |
 | Zenith Saw             | A       | 220274874  | zenith12@my.yorku.ca | discord             | zmandabawws      |
 | Akshansh Verma         | A       | 220324547  | aksh42@my.yorku.ca   | email               | ash_home889      |
-| Edward Xu              | A       | 221626783  | eddiexu@my.yorku.ca  | email               | edwardxu888      |
+| Edward Xu              | A       | 221626783  | eddiexu@my.yorku.ca  | email               | edwardxu_eecs3311|
 
 
 ## Team Discord Invite
