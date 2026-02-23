@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-**Project Name:** TBD
+**Project Name:** StudyTrackr
 
 **Type:** Web Application
 
