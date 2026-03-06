@@ -1,0 +1,473 @@
+import React, { useState, useEffect, useRef } from 'react';
+import './styles/StudyTimer.css';
+
+function StudyTimer() {
+  // Timer state management
+  const [timerState, setTimerState] = useState('idle'); // idle, running, or paused
+  const [selectedSubjectId, setSelectedSubjectId] = useState(1);
+  const [timerValue, setTimerValue] = useState(0); // in seconds
+  const [sessionNotes, setSessionNotes] = useState('');
+  const [showSessionComplete, setShowSessionComplete] = useState(false);
+  const [sessionData, setSessionData] = useState(null);
+  
+  // Reflection form state
+  const [energyLevel, setEnergyLevel] = useState(null);
+  const [focusLevel, setFocusLevel] = useState(null);
+  const [reflection, setReflection] = useState('');
+
+  // Use ref to store interval ID
+  const intervalRef = useRef(null);
+
+  // Mock subjects data
+  const subjects = [
+    { id: 1, name: 'Mathematics', color: '#3B82F6' },
+    { id: 2, name: 'Science', color: '#10B981' },
+    { id: 3, name: 'History', color: '#F59E0B' },
+    { id: 4, name: 'English', color: '#8B5CF6' },
+    { id: 5, name: 'Physics', color: '#EF4444' }
+  ];
+
+  // Study tips data
+  const studyTips = [
+    {
+      id: 1,
+      text: 'Take regular breaks every 25-30 minutes to maintain focus',
+      category: 'productivity'
+    },
+    {
+      id: 2,
+      text: 'Review your notes within 24 hours to improve retention',
+      category: 'learning'
+    },
+    {
+      id: 3,
+      text: 'Stay hydrated and keep healthy snacks nearby',
+      category: 'health'
+    }
+  ];
+
+  // Format time from seconds to HH:mm:ss
+  const formatTime = (seconds) => {
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  // Timer functionality with useEffect
+  useEffect(() => {
+    if (timerState === 'running') {
+      intervalRef.current = setInterval(() => {
+        setTimerValue(prev => prev + 1);
+      }, 1000);
+    } else {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    }
+
+    // Cleanup on unmount
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [timerState]);
+
+  // Get selected subject
+  const selectedSubject = subjects.find(subj => subj.id === selectedSubjectId);
+
+  // Button handlers
+  const handleStart = () => {
+    if (!selectedSubjectId) {
+      alert('Please select a subject before starting');
+      return;
+    }
+    setTimerState('running');
+  };
+
+  const handlePause = () => {
+    setTimerState('paused');
+  };
+
+  const handleResume = () => {
+    setTimerState('running');
+  };
+
+  const handleStop = () => {
+    setTimerState('idle');
+    const selectedSubject = subjects.find(subj => subj.id === selectedSubjectId);
+    const now = new Date();
+    
+    // Create session data
+    const session = {
+      subjectId: selectedSubjectId,
+      subjectName: selectedSubject?.name || 'Unknown',
+      duration: timerValue,
+      completedAt: now.toLocaleString(),
+      notes: sessionNotes
+    };
+    
+    setSessionData(session);
+    setShowSessionComplete(true);
+  };
+
+  const handleButtonClick = (buttonId) => {
+    switch (buttonId) {
+      case 'start':
+        handleStart();
+        break;
+      case 'pause':
+        handlePause();
+        break;
+      case 'resume':
+        handleResume();
+        break;
+      case 'stop':
+        handleStop();
+        break;
+      default:
+        break;
+    }
+  };
+
+  const handleSaveReflection = () => {
+    // Here you would save the session data with reflection
+    console.log('Saving session:', {
+      ...sessionData,
+      energyLevel,
+      focusLevel,
+      reflection
+    });
+    
+    // Reset everything
+    setTimerValue(0);
+    setSessionNotes('');
+    setEnergyLevel(null);
+    setFocusLevel(null);
+    setReflection('');
+    setShowSessionComplete(false);
+    setSessionData(null);
+  };
+
+  const handleSkipReflection = () => {
+    // Reset without saving reflection
+    setTimerValue(0);
+    setSessionNotes('');
+    setEnergyLevel(null);
+    setFocusLevel(null);
+    setReflection('');
+    setShowSessionComplete(false);
+    setSessionData(null);
+  };
+
+  // Format duration for display
+  const formatDuration = (seconds) => {
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    if (hrs > 0) {
+      return `${hrs}hr ${mins}min`;
+    }
+    return `${mins}min`;
+  };
+
+  // Get control buttons based on timer state
+  const getControlButtons = () => {
+    if (timerState === 'idle') {
+      return [
+        {
+          id: 'start',
+          label: 'Start Session',
+          icon: 'play',
+          color: 'gray',
+          disabled: !selectedSubjectId
+        }
+      ];
+    } else if (timerState === 'running') {
+      return [
+        {
+          id: 'pause',
+          label: 'Pause Session',
+          icon: 'pause',
+          color: 'gray',
+          disabled: false
+        },
+        {
+          id: 'stop',
+          label: 'Stop & Save',
+          icon: 'stop',
+          color: 'red',
+          disabled: false
+        }
+      ];
+    } else if (timerState === 'paused') {
+      return [
+        {
+          id: 'resume',
+          label: 'Resume',
+          icon: 'play',
+          color: 'gray',
+          disabled: false
+        },
+        {
+          id: 'stop',
+          label: 'Stop & Save',
+          icon: 'stop',
+          color: 'red',
+          disabled: false
+        }
+      ];
+    }
+    return [];
+  };
+
+  const controlButtons = getControlButtons();
+
+  // Icon component helper
+  const renderIcon = (iconName) => {
+    switch (iconName) {
+      case 'play':
+        return (
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M3 2.5a.5.5 0 0 1 .83-.372l7 4.5a.5.5 0 0 1 0 .744l-7 4.5A.5.5 0 0 1 3 11.5v-9z"/>
+          </svg>
+        );
+      case 'pause':
+        return (
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M5.5 3.5a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V4a.5.5 0 0 1 .5-.5zm5 0a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V4a.5.5 0 0 1 .5-.5z"/>
+          </svg>
+        );
+      case 'stop':
+        return (
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M3.5 3.5a.5.5 0 0 0-1 0v9a.5.5 0 0 0 1 0v-9zm9 0a.5.5 0 0 0-1 0v9a.5.5 0 0 0 1 0v-9z"/>
+            <rect x="4.5" y="3.5" width="7" height="9" rx="1"/>
+          </svg>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="study-timer-container">
+      {/* Header Section */}
+      <div className="timer-header">
+        <h1 className="timer-title">Study Timer</h1>
+        <p className="timer-subtitle">Focus on your studies and track your time effortlessly</p>
+      </div>
+
+      <div className="timer-content">
+        {/* Main Timer Card */}
+        <div className="timer-card">
+          <h2 className="session-title">Current Session</h2>
+
+          {/* Subject Selector */}
+          <div className="subject-selector">
+            <label htmlFor="subject-select" className="subject-label">
+              Subject:
+            </label>
+            <select
+              id="subject-select"
+              className="subject-select"
+              value={selectedSubjectId}
+              onChange={(e) => setSelectedSubjectId(Number(e.target.value))}
+              disabled={timerState !== 'idle'}
+              style={{
+                borderLeftColor: selectedSubject?.color || '#3B82F6',
+                opacity: timerState !== 'idle' ? 0.6 : 1,
+                cursor: timerState !== 'idle' ? 'not-allowed' : 'pointer'
+              }}
+            >
+              {subjects.map(subject => (
+                <option key={subject.id} value={subject.id}>
+                  {subject.name}
+                </option>
+              ))}
+            </select>
+            {selectedSubject && (
+              <span
+                className="subject-color-indicator"
+                style={{ backgroundColor: selectedSubject.color }}
+              />
+            )}
+          </div>
+
+          {/* Timer Display */}
+          <div className="timer-display">
+            <div className="timer-value">{formatTime(timerValue)}</div>
+            <div className="timer-label">Elapsed Time</div>
+          </div>
+
+          {/* Control Buttons */}
+          <div className="timer-controls">
+            {controlButtons.map(button => (
+              <button
+                key={button.id}
+                className={`control-button control-button-${button.color}`}
+                disabled={button.disabled}
+                onClick={() => handleButtonClick(button.id)}
+              >
+                <span className="button-icon">{renderIcon(button.icon)}</span>
+                <span className="button-label">{button.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Session Notes */}
+          <div className="session-notes">
+            <label htmlFor="session-notes" className="notes-title">
+              Session Notes (Optional)
+            </label>
+            <textarea
+              id="session-notes"
+              className="notes-textarea"
+              placeholder="Add notes about what you studied..."
+              value={sessionNotes}
+              onChange={(e) => setSessionNotes(e.target.value)}
+              maxLength={1000}
+              rows={4}
+            />
+            <div className="notes-counter">
+              {sessionNotes.length} / 1000 characters
+            </div>
+          </div>
+        </div>
+
+        {/* Study Tips Card */}
+        <div className="tips-card">
+          <h2 className="tips-title">Study Tips</h2>
+          <ul className="tips-list">
+            {studyTips.map(tip => (
+              <li key={tip.id} className="tip-item">
+                <span className="tip-bullet">•</span>
+                <span className="tip-text">{tip.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {/* Session Complete / Reflection Modal Popup */}
+      {showSessionComplete && sessionData && (
+        <div className="modal-overlay" onClick={handleSkipReflection}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close-button" onClick={handleSkipReflection}>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M15 5L5 15M5 5l10 10" />
+              </svg>
+            </button>
+            <div className="session-complete-card">
+            <h2 className="session-complete-title">Session Complete!</h2>
+
+            {/* Session Overview */}
+            <div className="session-overview">
+              <h3 className="overview-title">Session Overview</h3>
+              <div className="overview-fields">
+                <div className="overview-field">
+                  <span className="field-label">Subject:</span>
+                  <span className="field-value">{sessionData.subjectName}</span>
+                </div>
+                <div className="overview-field">
+                  <span className="field-label">Duration:</span>
+                  <span className="field-value">{formatDuration(sessionData.duration)}</span>
+                </div>
+                <div className="overview-field">
+                  <span className="field-label">Completed:</span>
+                  <span className="field-value">{sessionData.completedAt}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Energy Level */}
+            <div className="reflection-section">
+              <label className="reflection-question">How was your energy level?</label>
+              <div className="option-buttons">
+                {[
+                  { value: 'low', label: 'Low' },
+                  { value: 'fair', label: 'Fair' },
+                  { value: 'good', label: 'Good' },
+                  { value: 'great', label: 'Great' },
+                  { value: 'high', label: 'High' }
+                ].map(option => (
+                  <button
+                    key={option.value}
+                    className={`option-button ${energyLevel === option.value ? 'selected' : ''}`}
+                    onClick={() => setEnergyLevel(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Focus Level */}
+            <div className="reflection-section">
+              <label className="reflection-question">How was your focus?</label>
+              <div className="option-buttons">
+                {[
+                  { value: 'poor', label: 'Poor' },
+                  { value: 'fair', label: 'Fair' },
+                  { value: 'good', label: 'Good' },
+                  { value: 'great', label: 'Great' },
+                  { value: 'laser', label: 'Laser' }
+                ].map(option => (
+                  <button
+                    key={option.value}
+                    className={`option-button ${focusLevel === option.value ? 'selected' : ''}`}
+                    onClick={() => setFocusLevel(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Reflection Text */}
+            <div className="reflection-section">
+              <label htmlFor="reflection-text" className="reflection-question">
+                Reflection (Optional)
+              </label>
+              <p className="reflection-help">
+                Reflecting on your study sessions helps reinforce learning and improve future sessions
+              </p>
+              <textarea
+                id="reflection-text"
+                className="reflection-textarea"
+                placeholder="What did you learn? What went well? What could be improved?"
+                value={reflection}
+                onChange={(e) => setReflection(e.target.value)}
+                maxLength={2000}
+                rows={5}
+              />
+              <div className="notes-counter">
+                {reflection.length} / 2000 characters
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="reflection-actions">
+              <button
+                className="action-button action-button-outline"
+                onClick={handleSkipReflection}
+              >
+                Skip for Now
+              </button>
+              <button
+                className="action-button action-button-solid"
+                onClick={handleSaveReflection}
+              >
+                Save Reflection
+              </button>
+            </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default StudyTimer;

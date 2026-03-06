@@ -1,57 +1,43 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
+// import { useEffect, useState } from "react"; // Uncomment when using backend
+import StudyTimer from "./pages/StudyTimer";
 
 function App() {
-  const [subjects, setSubjects] = useState([]);
-  const [newSubject, setNewSubject] = useState("");
+  // Backend connection code - commented out for now
+  // const [subjects, setSubjects] = useState([]);
+  // const [newSubject, setNewSubject] = useState("");
 
-  // Load subjects from backend
-  useEffect(() => {
-    fetchSubjects();
-  }, []);
+  // // Load subjects from backend
+  // useEffect(() => {
+  //   fetchSubjects();
+  // }, []);
 
-  const fetchSubjects = () => {
-    fetch("http://localhost:8080/subjects")
-      .then(response => response.json())
-      .then(data => setSubjects(data));
-  };
+  // const fetchSubjects = () => {
+  //   fetch("http://localhost:8080/subjects")
+  //     .then(response => response.json())
+  //     .then(data => setSubjects(data));
+  // };
 
-  // Add subject to database
-  const addSubject = () => {
-    if (!newSubject) return;
+  // // Add subject to database
+  // const addSubject = () => {
+  //   if (!newSubject) return;
 
-    fetch("http://localhost:8080/subjects", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ name: newSubject })
-    })
-      .then(response => response.json())
-      .then(() => {
-        setNewSubject("");
-        fetchSubjects(); // refresh list after adding
-      });
-  };
+  //   fetch("http://localhost:8080/subjects", {
+  //     method: "POST",
+  //     headers: {
+  //       "Content-Type": "application/json"
+  //     },
+  //     body: JSON.stringify({ name: newSubject })
+  //   })
+  //     .then(response => response.json())
+  //     .then(() => {
+  //       setNewSubject("");
+  //       fetchSubjects(); // refresh list after adding
+  //     });
+  // };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h1>Subjects</h1>
-
-      <input
-        type="text"
-        value={newSubject}
-        onChange={(e) => setNewSubject(e.target.value)}
-        placeholder="Enter subject name"
-      />
-
-      <button onClick={addSubject}>Add Subject</button>
-
-      <ul>
-        {subjects.map(subject => (
-          <li key={subject.id}>{subject.name}</li>
-        ))}
-      </ul>
-    </div>
+    <StudyTimer />
   );
 }
 
