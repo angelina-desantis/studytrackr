@@ -1,9 +1,12 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 
 function LoginPage(){
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    //const navigate = useNavigate();
 
     // Handle Form Submission
     const handleSubmit = (e) => {
@@ -12,19 +15,12 @@ function LoginPage(){
     
     /* Send login credentials to backend */
 
-    /*
-    // MOCK LOGIN RESPONSE
-    if (email === "test@example.com" && password === "1234") {
-        console.log("Login successful (mock)!");
-        alert("Login successful!");
-    } else {
-        console.log("Login failed (mock)");
-        alert("Login failed!");
-    }*/
+    
 
     //real backend login request
     
     fetch("http://localhost:8080/api/auth/login", { 
+        method: "POST",
         headers: {
             "Content-Type": "application/json"
         },
@@ -33,7 +29,9 @@ function LoginPage(){
 
     .then(response => {
         if (response.ok) {  // Backend said login is successful 
+            alert("Login successful!");
             console.log("Login successful!");
+           // navigate("/profile");
             
         } else { // Backend returned error (invalid credentials) 
             console.log("Login failed: invalid email or password");
