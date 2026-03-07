@@ -1,14 +1,73 @@
 import React, { useEffect, useState } from "react";
 
 function ProfilePage({ userId }) {
-  const [profile, setProfile] = useState({
-    name: "",
-    email: "",
-  });
+  const [profile, setProfile] = useState({ name: "", email: "" });
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch(`http://localhost:8080/api/users/${userId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        setProfile({ name: data.name || "", email: data.email || "" });
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [userId]);
+
+  const handleSave = () => {
+    if (!currentPassword) {
+      setMessage("Please enter your current password to make changes.");
+      setMessageType("error");
+      return;
+    }
+    if (password && password !== confirmPassword) {
+      setMessage("Passwords do not match.");
+      setMessageType("error");
+      return;
+    }
+    if (password && password.length < 8) {
+      setMessage("Password must be at least 8 characters.");
+      setMessageType("error");
+      return;
+    }
+
+    const payload = {
+      ...profile,
+      currentPassword,
+      ...(password && { password }),
+    };
+
+    fetch(`http://localhost:8080/api/users/${userId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then(async (res) => {
+        const text = await res.text();
+        if (res.ok) {
+          setMessage("Profile updated successfully!");
+          setMessageType("success");
+          setPassword("");
+          setConfirmPassword("");
+          setCurrentPassword("");
+        } else {
+          setMessage(text || "Error updating profile.");
+          setMessageType("error");
+        }
+      })
+      .catch(() => {
+        setMessage("Could not connect to server.");
+        setMessageType("error");
+      });
+  };
 
   const EyeIcon = ({ visible }) =>
     visible ? (
@@ -41,59 +100,6 @@ function ProfilePage({ userId }) {
         <circle cx="12" cy="12" r="3" />
       </svg>
     );
-  const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch(`http://localhost:8080/api/users/${userId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setProfile({
-          name: data.name || "",
-          email: data.email || "",
-        });
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [userId]);
-
-  const handleSave = () => {
-    if (password && password !== confirmPassword) {
-      setMessage("Passwords do not match.");
-      setMessageType("error");
-      return;
-    }
-    if (password && password.length < 8) {
-      setMessage("Password must be at least 8 characters.");
-      setMessageType("error");
-      return;
-    }
-
-    const payload = { ...profile };
-    if (password) payload.password = password;
-
-    fetch(`http://localhost:8080/api/users/${userId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-      .then((res) => {
-        if (res.ok) {
-          setMessage("Profile updated successfully!");
-          setMessageType("success");
-          setPassword("");
-          setConfirmPassword("");
-        } else {
-          setMessage("Error updating profile.");
-          setMessageType("error");
-        }
-      })
-      .catch(() => {
-        setMessage("Could not connect to server.");
-        setMessageType("error");
-      });
-  };
 
   const NavigationBar = () => (
     <div style={styles.navbar}>
@@ -144,9 +150,8 @@ function ProfilePage({ userId }) {
           </p>
         </div>
 
-        {/* Combined Account Info + Password Card */}
+        {/* Account Information */}
         <div style={styles.card}>
-          {/* Account Information Section */}
           <h2 style={styles.cardTitle}>Account Information</h2>
           <div style={styles.divider} />
 
@@ -172,14 +177,39 @@ function ProfilePage({ userId }) {
               placeholder="email@domain.com"
             />
           </div>
+        </div>
 
-          {/* Divider between sections */}
-          <div style={{ ...styles.divider, marginTop: "8px" }} />
+        {/* Verify Identity */}
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>Verify Identity</h2>
+          <div style={styles.divider} />
+          <p style={styles.passwordHint}>Required to save any changes</p>
 
-          {/* Change Password Section */}
-          <h2 style={{ ...styles.cardTitle, marginTop: "8px" }}>
-            Change Password
-          </h2>
+          <div style={styles.fieldGroup}>
+            <label style={styles.label}>Current Password</label>
+            <div style={styles.inputWrapper}>
+              <input
+                style={styles.inputInner}
+                type={showCurrentPassword ? "text" : "password"}
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter your current password"
+              />
+              <button
+                type="button"
+                style={styles.eyeButton}
+                onClick={() => setShowCurrentPassword((v) => !v)}
+              >
+                <EyeIcon visible={showCurrentPassword} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Change Password */}
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>Change Password</h2>
+          <div style={styles.divider} />
           <p style={styles.passwordHint}>
             Leave blank if you don't want to change your password
           </p>
@@ -214,7 +244,7 @@ function ProfilePage({ userId }) {
                     ? "#f87171"
                     : confirmPassword && password === confirmPassword
                       ? "#86efac"
-                      : "#e0e0e0",
+                      : "#ddd",
               }}
             >
               <input
@@ -300,13 +330,9 @@ const styles = {
     fontSize: "24px",
     fontWeight: "bold",
     color: "black",
-    cursor: "default",
     letterSpacing: "-0.5px",
   },
-  navLinks: {
-    display: "flex",
-    gap: "30px",
-  },
+  navLinks: { display: "flex", gap: "30px" },
   navLink: {
     textDecoration: "none",
     color: "#666",
@@ -314,21 +340,16 @@ const styles = {
     fontWeight: "500",
     cursor: "pointer",
     padding: "5px 0",
-    borderBottom: "2px solid transparent",
   },
   container: {
     width: "440px",
     display: "flex",
     flexDirection: "column",
     alignItems: "stretch",
-    fontFamily: "Arial, sans-serif",
     paddingTop: "100px",
     paddingBottom: "40px",
   },
-  titlePage: {
-    textAlign: "center",
-    marginBottom: "8px",
-  },
+  titlePage: { textAlign: "center", marginBottom: "8px" },
   card: {
     backgroundColor: "white",
     borderRadius: "8px",
@@ -343,22 +364,14 @@ const styles = {
     color: "#222",
     margin: "0 0 10px 0",
   },
-  divider: {
-    height: "1px",
-    backgroundColor: "#eeeeee",
-    marginBottom: "16px",
-  },
+  divider: { height: "1px", backgroundColor: "#eeeeee", marginBottom: "16px" },
   fieldGroup: {
     display: "flex",
     flexDirection: "column",
     gap: "5px",
     marginBottom: "12px",
   },
-  label: {
-    fontSize: "13px",
-    fontWeight: "bold",
-    color: "#555",
-  },
+  label: { fontSize: "13px", fontWeight: "bold", color: "#555" },
   input: {
     padding: "10px 12px",
     fontSize: "14px",
@@ -390,8 +403,6 @@ const styles = {
     border: "none",
     cursor: "pointer",
     padding: "0 10px",
-    color: "#999",
-    flexShrink: 0,
     display: "flex",
     alignItems: "center",
   },
@@ -401,16 +412,8 @@ const styles = {
     marginTop: "-6px",
     marginBottom: "12px",
   },
-  errorText: {
-    fontSize: "12px",
-    color: "#e05252",
-    margin: "3px 0 0 0",
-  },
-  successText: {
-    fontSize: "12px",
-    color: "#4caf50",
-    margin: "3px 0 0 0",
-  },
+  errorText: { fontSize: "12px", color: "#e05252", margin: "3px 0 0 0" },
+  successText: { fontSize: "12px", color: "#4caf50", margin: "3px 0 0 0" },
   messageBanner: {
     padding: "10px 14px",
     borderRadius: "6px",
@@ -418,10 +421,7 @@ const styles = {
     fontSize: "13px",
     marginBottom: "12px",
   },
-  buttonRow: {
-    display: "flex",
-    gap: "10px",
-  },
+  buttonRow: { display: "flex", gap: "10px" },
   cancelButton: {
     flex: 1,
     padding: "10px",

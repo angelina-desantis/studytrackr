@@ -1,8 +1,10 @@
 package com.example.studytrackr.controller;
 
+import com.example.studytrackr.dto.UpdateProfileDTO;
 import com.example.studytrackr.model.User;
 import com.example.studytrackr.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -43,29 +45,36 @@ public class UserController {
     Only updates password if a new one is provided
     */
     @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable Long id, @RequestBody User updatedUser) {
-        Optional<User> existing = userRepository.findById(id);
+public ResponseEntity<String> updateUser(@PathVariable Long id, @RequestBody UpdateProfileDTO updateDTO) {
+    Optional<User> existing = userRepository.findById(id);
 
-        if (existing.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        User user = existing.get();
-
-        // Update name and email
-        if (updatedUser.getName() != null) {
-            user.setName(updatedUser.getName());
-        }
-        if (updatedUser.getEmail() != null) {
-            user.setEmail(updatedUser.getEmail());
-        }
-
-        // Only update password if a new one is provided
-        if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
-            user.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
-        }
-
-        User saved = userRepository.save(user);
-        return ResponseEntity.ok(saved);
+    if (existing.isEmpty()) {
+        return ResponseEntity.notFound().build();
     }
+
+    User user = existing.get();
+
+    // Verify current password
+    if (updateDTO.getCurrentPassword() == null || 
+        !passwordEncoder.matches(updateDTO.getCurrentPassword(), user.getPassword())) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body("Current password is incorrect!");
+    }
+
+    // Update name and email
+    if (updateDTO.getName() != null) {
+        user.setName(updateDTO.getName());
+    }
+    if (updateDTO.getEmail() != null) {
+        user.setEmail(updateDTO.getEmail());
+    }
+
+    // Only update password if a new one is provided
+    if (updateDTO.getPassword() != null && !updateDTO.getPassword().isEmpty()) {
+        user.setPassword(passwordEncoder.encode(updateDTO.getPassword()));
+    }
+
+    userRepository.save(user);
+    return ResponseEntity.ok("Profile updated successfully!");
+}
 }
