@@ -1,21 +1,33 @@
-import React, { useEffect, useState } from "react";
-import LoginPage from "./pages/LoginPage.js"; /*Imports the UI for the login page*/
+import React, { useState } from "react";
+import LoginPage from "./pages/LoginPage.js";
+import ProfilePage from "./pages/ProfilePage.js";
 
-function App() { /*This function contains and controls the whole website*/
+function App() {
+  const [page, setPage] = useState("login");
 
-  // ---------------------------------------------
-  // placeholder comment
-  // ---------------------------------------------
-
-  const [subjects, setSubjects] = useState([]);
-  const [newSubject, setNewSubject] = useState("");
-
+  if (page === "profile") {
+    return <ProfilePage userId={1} />;
+  }
 
   return (
-    
-
     <div>
-      <LoginPage /> 
+      <LoginPage />
+      <div style={{ textAlign: "center", marginTop: "10px" }}>
+        <button 
+          onClick={() => setPage("profile")}
+          style={{
+            padding: "10px 20px",
+            backgroundColor: "black",
+            color: "white",
+            border: "none",
+            borderRadius: "8px",
+            cursor: "pointer",
+            fontSize: "14px"
+          }}
+        >
+          Go to Profile
+        </button>
+      </div>
     </div>
   );
 }
