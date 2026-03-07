@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+//import React from "react";
+import React, { useState, useEffect } from "react";
 import LoginPage from "./pages/LoginPage.js";
 import ProfilePage from "./pages/ProfilePage.js";
+import StudyTimer from "./pages/StudyTimer";
 
 function App() {
   const [page, setPage] = useState("login");
