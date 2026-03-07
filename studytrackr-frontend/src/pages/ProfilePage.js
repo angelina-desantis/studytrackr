@@ -1,0 +1,449 @@
+import React, { useEffect, useState } from "react";
+
+function ProfilePage({ userId }) {
+  const [profile, setProfile] = useState({
+    name: "",
+    email: "",
+  });
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const EyeIcon = ({ visible }) =>
+    visible ? (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#aaa"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </svg>
+    ) : (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#aaa"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    );
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch(`http://localhost:8080/api/users/${userId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        setProfile({
+          name: data.name || "",
+          email: data.email || "",
+        });
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [userId]);
+
+  const handleSave = () => {
+    if (password && password !== confirmPassword) {
+      setMessage("Passwords do not match.");
+      setMessageType("error");
+      return;
+    }
+    if (password && password.length < 8) {
+      setMessage("Password must be at least 8 characters.");
+      setMessageType("error");
+      return;
+    }
+
+    const payload = { ...profile };
+    if (password) payload.password = password;
+
+    fetch(`http://localhost:8080/api/users/${userId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => {
+        if (res.ok) {
+          setMessage("Profile updated successfully!");
+          setMessageType("success");
+          setPassword("");
+          setConfirmPassword("");
+        } else {
+          setMessage("Error updating profile.");
+          setMessageType("error");
+        }
+      })
+      .catch(() => {
+        setMessage("Could not connect to server.");
+        setMessageType("error");
+      });
+  };
+
+  const NavigationBar = () => (
+    <div style={styles.navbar}>
+      <div style={styles.logo}>StudyTrackr</div>
+      <div style={styles.navLinks}>
+        <a href="/register" style={styles.navLink}>
+          Register
+        </a>
+        <a href="/login" style={styles.navLink}>
+          Login
+        </a>
+        <a href="/dashboard" style={styles.navLink}>
+          Dashboard
+        </a>
+        <a href="/subjects" style={styles.navLink}>
+          Subjects
+        </a>
+        <a href="/timer" style={styles.navLink}>
+          Timer
+        </a>
+        <a href="/profile" style={styles.navLink}>
+          Profile
+        </a>
+      </div>
+    </div>
+  );
+
+  if (loading)
+    return (
+      <div style={styles.outer}>
+        <NavigationBar />
+        <p>Loading profile...</p>
+      </div>
+    );
+
+  return (
+    <div style={styles.outer}>
+      <NavigationBar />
+
+      <div style={styles.container}>
+        {/* Title */}
+        <div style={styles.titlePage}>
+          <strong>
+            <h1 style={{ margin: "0 0 4px 0" }}>My Profile</h1>
+          </strong>
+          <p style={{ margin: "0 0 24px 0", color: "#888", fontSize: "14px" }}>
+            View and update your account information
+          </p>
+        </div>
+
+        {/* Combined Account Info + Password Card */}
+        <div style={styles.card}>
+          {/* Account Information Section */}
+          <h2 style={styles.cardTitle}>Account Information</h2>
+          <div style={styles.divider} />
+
+          <div style={styles.fieldGroup}>
+            <label style={styles.label}>Name</label>
+            <input
+              style={styles.input}
+              value={profile.name}
+              onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+              placeholder="Enter your name"
+            />
+          </div>
+
+          <div style={styles.fieldGroup}>
+            <label style={styles.label}>Email Address</label>
+            <input
+              style={styles.input}
+              type="email"
+              value={profile.email}
+              onChange={(e) =>
+                setProfile({ ...profile, email: e.target.value })
+              }
+              placeholder="email@domain.com"
+            />
+          </div>
+
+          {/* Divider between sections */}
+          <div style={{ ...styles.divider, marginTop: "8px" }} />
+
+          {/* Change Password Section */}
+          <h2 style={{ ...styles.cardTitle, marginTop: "8px" }}>
+            Change Password
+          </h2>
+          <p style={styles.passwordHint}>
+            Leave blank if you don't want to change your password
+          </p>
+
+          <div style={styles.fieldGroup}>
+            <label style={styles.label}>New Password</label>
+            <div style={styles.inputWrapper}>
+              <input
+                style={styles.inputInner}
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter new password"
+              />
+              <button
+                type="button"
+                style={styles.eyeButton}
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                <EyeIcon visible={showPassword} />
+              </button>
+            </div>
+          </div>
+
+          <div style={styles.fieldGroup}>
+            <label style={styles.label}>Confirm New Password</label>
+            <div
+              style={{
+                ...styles.inputWrapper,
+                borderColor:
+                  confirmPassword && password !== confirmPassword
+                    ? "#f87171"
+                    : confirmPassword && password === confirmPassword
+                      ? "#86efac"
+                      : "#e0e0e0",
+              }}
+            >
+              <input
+                style={styles.inputInner}
+                type={showConfirmPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm new password"
+              />
+              <button
+                type="button"
+                style={styles.eyeButton}
+                onClick={() => setShowConfirmPassword((v) => !v)}
+              >
+                <EyeIcon visible={showConfirmPassword} />
+              </button>
+            </div>
+            {confirmPassword && password !== confirmPassword && (
+              <p style={styles.errorText}>Passwords do not match</p>
+            )}
+            {confirmPassword && password === confirmPassword && password && (
+              <p style={styles.successText}>Passwords match ✓</p>
+            )}
+          </div>
+        </div>
+
+        {/* Message Banner */}
+        {message && (
+          <div
+            style={{
+              ...styles.messageBanner,
+              backgroundColor:
+                messageType === "success" ? "#f0fdf4" : "#fef2f2",
+              borderColor: messageType === "success" ? "#86efac" : "#fca5a5",
+              color: messageType === "success" ? "#166534" : "#991b1b",
+            }}
+          >
+            {message}
+          </div>
+        )}
+
+        {/* Buttons */}
+        <div style={styles.buttonRow}>
+          <button
+            style={styles.cancelButton}
+            onClick={() => (window.location.href = "/dashboard")}
+          >
+            Back to Dashboard
+          </button>
+          <button style={styles.saveButton} onClick={handleSave}>
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const styles = {
+  outer: {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    minHeight: "100vh",
+    width: "100vw",
+    backgroundColor: "#f5f5f5",
+    fontFamily: "Arial, sans-serif",
+  },
+  navbar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "20px 40px",
+    backgroundColor: "white",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
+    zIndex: 100,
+  },
+  logo: {
+    fontSize: "24px",
+    fontWeight: "bold",
+    color: "black",
+    cursor: "default",
+    letterSpacing: "-0.5px",
+  },
+  navLinks: {
+    display: "flex",
+    gap: "30px",
+  },
+  navLink: {
+    textDecoration: "none",
+    color: "#666",
+    fontSize: "16px",
+    fontWeight: "500",
+    cursor: "pointer",
+    padding: "5px 0",
+    borderBottom: "2px solid transparent",
+  },
+  container: {
+    width: "440px",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "stretch",
+    fontFamily: "Arial, sans-serif",
+    paddingTop: "100px",
+    paddingBottom: "40px",
+  },
+  titlePage: {
+    textAlign: "center",
+    marginBottom: "8px",
+  },
+  card: {
+    backgroundColor: "white",
+    borderRadius: "8px",
+    padding: "20px 24px",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+    marginBottom: "14px",
+    border: "1px solid #e8e8e8",
+  },
+  cardTitle: {
+    fontSize: "15px",
+    fontWeight: "bold",
+    color: "#222",
+    margin: "0 0 10px 0",
+  },
+  divider: {
+    height: "1px",
+    backgroundColor: "#eeeeee",
+    marginBottom: "16px",
+  },
+  fieldGroup: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "5px",
+    marginBottom: "12px",
+  },
+  label: {
+    fontSize: "13px",
+    fontWeight: "bold",
+    color: "#555",
+  },
+  input: {
+    padding: "10px 12px",
+    fontSize: "14px",
+    borderRadius: "6px",
+    border: "1px solid #ddd",
+    outline: "none",
+    width: "100%",
+    boxSizing: "border-box",
+    backgroundColor: "white",
+  },
+  inputWrapper: {
+    display: "flex",
+    alignItems: "center",
+    borderRadius: "6px",
+    border: "1px solid #ddd",
+    backgroundColor: "white",
+    overflow: "hidden",
+  },
+  inputInner: {
+    flex: 1,
+    padding: "10px 12px",
+    fontSize: "14px",
+    border: "none",
+    outline: "none",
+    backgroundColor: "transparent",
+  },
+  eyeButton: {
+    background: "none",
+    border: "none",
+    cursor: "pointer",
+    padding: "0 10px",
+    color: "#999",
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+  },
+  passwordHint: {
+    fontSize: "12px",
+    color: "#bbb",
+    marginTop: "-6px",
+    marginBottom: "12px",
+  },
+  errorText: {
+    fontSize: "12px",
+    color: "#e05252",
+    margin: "3px 0 0 0",
+  },
+  successText: {
+    fontSize: "12px",
+    color: "#4caf50",
+    margin: "3px 0 0 0",
+  },
+  messageBanner: {
+    padding: "10px 14px",
+    borderRadius: "6px",
+    border: "1px solid",
+    fontSize: "13px",
+    marginBottom: "12px",
+  },
+  buttonRow: {
+    display: "flex",
+    gap: "10px",
+  },
+  cancelButton: {
+    flex: 1,
+    padding: "10px",
+    fontSize: "14px",
+    cursor: "pointer",
+    borderRadius: "6px",
+    backgroundColor: "white",
+    color: "#333",
+    fontWeight: "bold",
+    border: "1px solid #ccc",
+  },
+  saveButton: {
+    flex: 1,
+    padding: "10px",
+    fontSize: "14px",
+    cursor: "pointer",
+    borderRadius: "6px",
+    backgroundColor: "black",
+    color: "white",
+    fontWeight: "bold",
+    border: "none",
+  },
+};
+
+export default ProfilePage;
