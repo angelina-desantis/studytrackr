@@ -2,6 +2,40 @@ import React, { useState, useEffect, useRef } from 'react';
 import './styles/StudyTimer.css';
 
 function StudyTimer() {
+
+  // Backend connection code - commented out for now
+  // const [subjects, setSubjects] = useState([]);
+  // const [newSubject, setNewSubject] = useState("");
+
+  // // Load subjects from backend
+  // useEffect(() => {
+  //   fetchSubjects();
+  // }, []);
+
+  // const fetchSubjects = () => {
+  //   fetch("http://localhost:8080/subjects")
+  //     .then(response => response.json())
+  //     .then(data => setSubjects(data));
+  // };
+
+  // // Add subject to database
+  // const addSubject = () => {
+  //   if (!newSubject) return;
+
+  //   fetch("http://localhost:8080/subjects", {
+  //     method: "POST",
+  //     headers: {
+  //       "Content-Type": "application/json"
+  //     },
+  //     body: JSON.stringify({ name: newSubject })
+  //   })
+  //     .then(response => response.json())
+  //     .then(() => {
+  //       setNewSubject("");
+  //       fetchSubjects(); // refresh list after adding
+  //     });
+  // };
+
   // Timer state management
   const [timerState, setTimerState] = useState('idle'); // idle, running, or paused
   const [selectedSubjectId, setSelectedSubjectId] = useState(1);
