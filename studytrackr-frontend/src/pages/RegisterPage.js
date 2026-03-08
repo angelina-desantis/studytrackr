@@ -1,10 +1,14 @@
 import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 function RegisterPage(){
 
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+
+    const navigate = useNavigate();
+    
 
     // Handle Form Submission
     const handleSubmit = (e) => {
@@ -31,8 +35,11 @@ function RegisterPage(){
 
     .then(async response => {
         if (response.ok) {  // Backend said registration is successful 
+             
             console.log("Account creation successful!");
             alert("Account creation successful!");
+
+            navigate("/login"); // Go to profile page
             
         } else { // Backend returned error (invalid credentials) 
             console.log("Registration failed: email is already in use!");
@@ -71,6 +78,12 @@ function RegisterPage(){
                         <button type="submit" style={styles.button}>Create Account</button>
                 </form>
 
+                <p>Already have an account? <strong>
+                    <Link to="/login" style={{ color: "black", fontWeight: "bold" }}>
+                        Log In
+                    </Link>
+                </strong></p>
+
                 {/* Terms and privacy notice (may remove) */}
                 <div style={styles.terms}>
                     <p>By registering an account, you agree to our <strong>Terms of Service</strong> and <strong>Privacy Policy</strong></p>
@@ -90,7 +103,7 @@ outer:{
     width: "100vw",
 },
   container: {
-    height: "55vh",
+    height: "65vh",
     width: "50vh",
     display: "flex",
     flexDirection: "column",
