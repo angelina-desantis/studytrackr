@@ -35,13 +35,11 @@ function RegisterPage(){
 
     .then(async response => {
         if (response.ok) {  // Backend said registration is successful 
-
-            const data = await response.json();
-            
+             
             console.log("Account creation successful!");
             alert("Account creation successful!");
 
-            navigate("/profile"); // Go to profile page
+            navigate("/login"); // Go to profile page
             
         } else { // Backend returned error (invalid credentials) 
             console.log("Registration failed: email is already in use!");

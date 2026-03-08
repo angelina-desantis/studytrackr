@@ -15,7 +15,6 @@ function NavigationBar() {
     <div style={navbarStyles.navbar}>
       <div style={navbarStyles.logo}>StudyTrackr</div>
       <div style={navbarStyles.navLinks}>
-        <Link to="/register" style={navbarStyles.navLink}>Register</Link>
         <span onClick={handleLogout} style={navbarStyles.navLink}>Logout</span>
         <Link to="/dashboard" style={navbarStyles.navLink}>Dashboard</Link>
         <Link to="/subjects" style={navbarStyles.navLink}>Subjects</Link>
