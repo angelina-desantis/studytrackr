@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
+import NavigationBar from '../components/NavigationBar';
 
-function ProfilePage({ userId }) {
+function ProfilePage({}) {
   const [profile, setProfile] = useState({ name: "", email: "" });
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -11,6 +12,8 @@ function ProfilePage({ userId }) {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
   const [loading, setLoading] = useState(true);
+
+  const userId = localStorage.getItem("userId");
 
   useEffect(() => {
     fetch(`http://localhost:8080/api/users/${userId}`)
@@ -44,6 +47,9 @@ function ProfilePage({ userId }) {
       currentPassword,
       ...(password && { password }),
     };
+
+    console.log("Sending payload:", payload);
+    console.log("User ID:", userId);  
 
     fetch(`http://localhost:8080/api/users/${userId}`, {
       method: "PUT",
@@ -100,32 +106,6 @@ function ProfilePage({ userId }) {
         <circle cx="12" cy="12" r="3" />
       </svg>
     );
-
-  const NavigationBar = () => (
-    <div style={styles.navbar}>
-      <div style={styles.logo}>StudyTrackr</div>
-      <div style={styles.navLinks}>
-        <a href="/register" style={styles.navLink}>
-          Register
-        </a>
-        <a href="/login" style={styles.navLink}>
-          Login
-        </a>
-        <a href="/dashboard" style={styles.navLink}>
-          Dashboard
-        </a>
-        <a href="/subjects" style={styles.navLink}>
-          Subjects
-        </a>
-        <a href="/timer" style={styles.navLink}>
-          Timer
-        </a>
-        <a href="/profile" style={styles.navLink}>
-          Profile
-        </a>
-      </div>
-    </div>
-  );
 
   if (loading)
     return (

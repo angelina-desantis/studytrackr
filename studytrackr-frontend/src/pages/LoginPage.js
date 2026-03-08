@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
 
 function LoginPage(){
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    //const navigate = useNavigate();
+    const navigate = useNavigate();
 
     // Handle Form Submission
     const handleSubmit = (e) => {
@@ -15,34 +15,36 @@ function LoginPage(){
     
     /* Send login credentials to backend */
 
-    
-
-    //real backend login request
-    
     fetch("http://localhost:8080/api/auth/login", { 
         method: "POST",
         headers: {
             "Content-Type": "application/json"
         },
-        body: JSON.stringify({ email, password }) // send form data 
+        body: JSON.stringify({ email, password }) // Send form data 
     }) 
 
-    .then(response => {
-        if (response.ok) {  // Backend said login is successful 
-            alert("Login successful!");
-            console.log("Login successful!");
-           // navigate("/profile");
-            
-        } else { // Backend returned error (invalid credentials) 
-            console.log("Login failed: invalid email or password");
-            alert("Login failed: invalid email or password"); // simple error display 
-        }
+    .then(async response => {
+    if (response.ok) {
+        alert("Login successful!");
+        const data = await response.json();
+        console.log("Login successful:", data);
+
+        localStorage.setItem("userId", data.id); // Store user id
+
+        navigate("/profile"); // Go to profile page
+    }
+    else{
+        alert("Login failed: invalid email or password");
+    }
+    
     })
 
-    .catch(err => { // Network or other fetch errors 
-        console.error("Error connecting to backend:", err);
-        alert("Error connecting to backend");
-    }); 
+
+    .catch(err => { // Catches potential errors
+        console.error("Login error:", err);
+        alert(err.message || "Error connecting to backend");
+    });
+
 
     };
 
@@ -68,8 +70,16 @@ function LoginPage(){
                         <button type="submit" style={styles.button}>Log In</button>
                 </form>
 
+                <p>Don't have an account? <strong>
+                    <Link to="/register" style={{ color: "black", fontWeight: "bold" }}>
+                        Register here
+                    </Link>
+                </strong></p>
+                
                 {/* Terms and privacy notice (may remove) */}
                 <div style={styles.terms}>
+                    
+                    <br></br>
                     <p>By logging in, you agree to our <strong>Terms of Service</strong> and <strong>Privacy Policy</strong></p>
                 </div>
             </div>

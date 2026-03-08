@@ -58,7 +58,7 @@ public class AuthController {
 
         String token = jwtGenerator.generateToken(user.getEmail());
 
-        return ResponseEntity.ok(new AuthResponseDTO(token));
+        return ResponseEntity.ok(new AuthResponseDTO(token, user.getId()));
     }
 
     /*

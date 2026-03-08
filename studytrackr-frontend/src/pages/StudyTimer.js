@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './styles/StudyTimer.css';
+import NavigationBar from '../components/NavigationBar';
 
 function StudyTimer() {
 
@@ -285,8 +286,16 @@ function StudyTimer() {
     }
   };
 
+  
+
   return (
     <div className="study-timer-container">
+      <NavigationBar />
+      <br></br>
+      <br></br>
+      <br></br>
+      <br></br>
+      
       {/* Header Section */}
       <div className="timer-header">
         <h1 className="timer-title">Study Timer</h1>
