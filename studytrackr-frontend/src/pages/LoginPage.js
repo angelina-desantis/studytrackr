@@ -97,7 +97,7 @@ outer:{
     width: "100vw",
 },
   container: {
-    height: "80vh",
+    height: "65vh",
     width: "50vh",
     display: "flex",
     flexDirection: "column",

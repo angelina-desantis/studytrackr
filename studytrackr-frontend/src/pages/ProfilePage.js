@@ -48,28 +48,6 @@ function ProfilePage({}) {
     fetchProfile();
   }, [location.key]);
 
-  // useEffect(() => {
-  //   fetch("http://localhost:8080/api/users/me", {
-  //     method: "GET",
-  //     headers: {
-  //       "Authorization": `Bearer ${token}`,
-  //       "Content-Type": "application/json"
-  //     }
-  //   })
-  //     .then((res) => {
-  //       if (!res.ok) {
-  //         setMessage("Failed to fetch profile.")
-  //         setMessageType("error");
-  //       }
-  //       return res.json(); 
-  //     })
-  //     .then((data) => {
-  //       setProfile({ name: data.name || "", email: data.email || "" });
-  //       setLoading(false);
-  //     })
-  //     .catch(() => setLoading(false));
-  // }, []);
-
   const handleSave = () => {
     if (!currentPassword) {
       setMessage("Please enter your current password to make changes.");
@@ -107,12 +85,6 @@ function ProfilePage({}) {
       setMessageType("error");
       return;
     }
-
-    // if (password && password.length < 8) {
-    //   setMessage("Password must be at least 8 characters.");
-    //   setMessageType("error");
-    //   return;
-    // }
 
     const payload = {
       ...profile,

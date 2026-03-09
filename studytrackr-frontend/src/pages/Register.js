@@ -103,19 +103,6 @@ function Register() {
     setShowMatchPassword(!showMatchPassword);
   }
 
-// const NavigationBar = () => (
-//     <div style={styles.navbar}>
-//       <div style={styles.logo}>StudyTrackr</div>
-//       <div style={styles.navLinks}>
-//         <a href="/register" style={styles.navLink}>Register</a>
-//         <a href="/login" style={styles.navLink}>Login</a>
-//         <a href="/dashboard" style={styles.navLink}>Dashboard</a>
-//         <a href="/subjects" style={styles.navLink}>Subjects</a>
-//         <a href="/timer" style={styles.navLink}>Timer</a>
-//       </div>
-//     </div>
-//   );
-
   const SuccessPage = () => (
     <div style={styles.outer}>
       {/* <NavigationBar /> */}
@@ -368,7 +355,7 @@ logo: {
     borderBottom: "2px solid transparent",
   },
   container: {
-    height: "auto",
+    height: "65vh",
     width: "50vh",
     display: "flex",
     flexDirection: "column",

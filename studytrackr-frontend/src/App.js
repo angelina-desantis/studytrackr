@@ -29,8 +29,8 @@ function PrivateRoute({ children }) {
         <Route path="/register" element={<Register />} />
         <Route path="/profile" element={<PrivateRoute> <ProfilePage /> </PrivateRoute>} /> 
         <Route path="/timer" element={<PrivateRoute> <StudyTimer /> </PrivateRoute>} />
-        <Route path="/dashboard" element={<TestPage />} />
-        <Route path="/subjects" element={<TestPage />} />   
+        <Route path="/dashboard" element={<PrivateRoute><TestPage /></PrivateRoute>} />
+        <Route path="/subjects" element={<PrivateRoute><TestPage /></PrivateRoute>} />   
     </Routes>
    </BrowserRouter>
 
