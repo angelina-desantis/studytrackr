@@ -7,14 +7,15 @@ import LoginPage from "./pages/LoginPage.js";
 import ProfilePage from "./pages/ProfilePage.js";
 import StudyTimer from "./pages/StudyTimer";
 import RegisterPage from "./pages/RegisterPage.js";
+import Register from "./pages/Register.js";
 import TestPage from "./pages/TestPage.js";
 
 
 function App() {
   
 function PrivateRoute({ children }) {
-  const userId = localStorage.getItem("userId"); // check if logged in
-  return userId ? children : <Navigate to="/login" replace />;
+  const token = localStorage.getItem("token"); // check if logged in, since logging in returns a token
+  return token ? children : <Navigate to="/login" replace />;
 }
   
 
@@ -25,7 +26,7 @@ function PrivateRoute({ children }) {
         <Route path="/" element={<LoginPage />} />
 
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register" element={<Register />} />
         <Route path="/profile" element={<PrivateRoute> <ProfilePage /> </PrivateRoute>} /> 
         <Route path="/timer" element={<PrivateRoute> <StudyTimer /> </PrivateRoute>} />
         <Route path="/dashboard" element={<TestPage />} />

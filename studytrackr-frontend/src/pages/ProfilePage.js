@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import NavigationBar from '../components/NavigationBar';
 
 function ProfilePage({}) {
@@ -13,17 +14,61 @@ function ProfilePage({}) {
   const [messageType, setMessageType] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const userId = localStorage.getItem("userId");
+  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const PASS_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%]).{8,24}$/;
 
-  useEffect(() => {
-    fetch(`http://localhost:8080/api/users/${userId}`)
-      .then((res) => res.json())
+  const token = localStorage.getItem("token");
+
+  const navigate = useNavigate(); 
+  const location = useLocation(); 
+
+  const fetchProfile = () => {
+    fetch("http://localhost:8080/api/users/me", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
+    })
+      .then((res) => {
+        if (!res.ok) {
+          setMessage("Failed to fetch profile.")
+          setMessageType("error");
+        }
+        return res.json(); 
+      })
       .then((data) => {
         setProfile({ name: data.name || "", email: data.email || "" });
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [userId]);
+  }
+
+  useEffect(() => {
+    fetchProfile();
+  }, [location.key]);
+
+  // useEffect(() => {
+  //   fetch("http://localhost:8080/api/users/me", {
+  //     method: "GET",
+  //     headers: {
+  //       "Authorization": `Bearer ${token}`,
+  //       "Content-Type": "application/json"
+  //     }
+  //   })
+  //     .then((res) => {
+  //       if (!res.ok) {
+  //         setMessage("Failed to fetch profile.")
+  //         setMessageType("error");
+  //       }
+  //       return res.json(); 
+  //     })
+  //     .then((data) => {
+  //       setProfile({ name: data.name || "", email: data.email || "" });
+  //       setLoading(false);
+  //     })
+  //     .catch(() => setLoading(false));
+  // }, []);
 
   const handleSave = () => {
     if (!currentPassword) {
@@ -31,16 +76,43 @@ function ProfilePage({}) {
       setMessageType("error");
       return;
     }
+
+    if (!profile.name.trim()) {
+      setMessage("Name cannot be empty.");
+      setMessageType("error");
+      return;
+    }
+
+    if (!profile.email.trim()) {
+      setMessage("Email cannot be empty.");
+      setMessageType("error");
+      return;
+    }
+
+
+    if (!EMAIL_REGEX.test(profile.email)) {
+      setMessage("Please enter a valid email address.");
+      setMessageType("error");
+      return;
+    }
+
+
+    if (password && !PASS_REGEX.test(password)) {
+      setMessage("Password must be 8-24 chars and include upper, lower, number, and special (!@#$%).");
+      setMessageType("error");
+    }
+
     if (password && password !== confirmPassword) {
       setMessage("Passwords do not match.");
       setMessageType("error");
       return;
     }
-    if (password && password.length < 8) {
-      setMessage("Password must be at least 8 characters.");
-      setMessageType("error");
-      return;
-    }
+
+    // if (password && password.length < 8) {
+    //   setMessage("Password must be at least 8 characters.");
+    //   setMessageType("error");
+    //   return;
+    // }
 
     const payload = {
       ...profile,
@@ -49,22 +121,35 @@ function ProfilePage({}) {
     };
 
     console.log("Sending payload:", payload);
-    console.log("User ID:", userId);  
+    //console.log("User ID:", userId);  
 
-    fetch(`http://localhost:8080/api/users/${userId}`, {
+    fetch("http://localhost:8080/api/users/me", {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json" 
+      },
       body: JSON.stringify(payload),
     })
       .then(async (res) => {
         const text = await res.text();
+
+        if (res.status === 205) {
+          alert("Your email was updated. Please log in again.");
+          localStorage.removeItem("token");
+          navigate("/login", { replace: true });
+          return;
+        }
+
         if (res.ok) {
           setMessage("Profile updated successfully!");
           setMessageType("success");
           setPassword("");
           setConfirmPassword("");
           setCurrentPassword("");
-        } else {
+        } 
+        
+        else {
           setMessage(text || "Error updating profile.");
           setMessageType("error");
         }
@@ -270,7 +355,7 @@ function ProfilePage({}) {
         <div style={styles.buttonRow}>
           <button
             style={styles.cancelButton}
-            onClick={() => (window.location.href = "/dashboard")}
+            onClick={() => (window.location.href = "/timer")}
           >
             Back to Dashboard
           </button>

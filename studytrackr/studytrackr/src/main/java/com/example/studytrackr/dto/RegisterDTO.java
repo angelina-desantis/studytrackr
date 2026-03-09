@@ -5,8 +5,9 @@ This class represents the user's input during registration from the front-end.
  */
 public class RegisterDTO {
     private String email;
-    private String password;
     private String name;
+    private String password;
+
 
     public String getEmail() {
         return email;
