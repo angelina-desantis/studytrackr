@@ -1,9 +1,15 @@
 import React, { useState } from "react";
+import NavigationBar from "../components/NavigationBar";
 
 
 
 function TestPage() {
-  return <h1>Hello World</h1>;
+  return (
+    <>
+    <NavigationBar/>
+    <h1>Hello World</h1>
+    </>
+  )
 }
 
 // Inline styling for the login page

@@ -6,7 +6,7 @@ function NavigationBar() {
 
   // Logout out of current session
   function handleLogout() { 
-    localStorage.removeItem("userId");
+    localStorage.removeItem("token");
     navigate("/login", { replace: true });
   }
 

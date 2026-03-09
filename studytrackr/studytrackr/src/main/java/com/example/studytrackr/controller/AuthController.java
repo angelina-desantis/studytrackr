@@ -6,6 +6,7 @@ import com.example.studytrackr.dto.RegisterDTO;
 import com.example.studytrackr.model.User;
 import com.example.studytrackr.repository.UserRepository;
 import com.example.studytrackr.security.JWTGenerator;
+import org.apache.coyote.Response;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,7 +40,7 @@ public class AuthController {
 
     /*
     This method accepts a LoginDTO object from the frontend, checks if the user exists,
-    checks if the password is correct, and then sends a JWT token if successful
+    checks if the password is correct, and then sends a JWT if successful
      */
     @PostMapping("login")
     public ResponseEntity<AuthResponseDTO> login(@RequestBody LoginDTO loginDTO) {
@@ -47,7 +48,7 @@ public class AuthController {
                 .orElse(null);
 
         if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .build();
         }
 
@@ -58,7 +59,7 @@ public class AuthController {
 
         String token = jwtGenerator.generateToken(user.getEmail());
 
-        return ResponseEntity.ok(new AuthResponseDTO(token, user.getId()));
+        return ResponseEntity.ok(new AuthResponseDTO(token));
     }
 
     /*
@@ -68,11 +69,31 @@ public class AuthController {
      */
     @PostMapping("register")
     public ResponseEntity<String> register(@RequestBody RegisterDTO registerDTO) {
+
+        // Verify that none of the fields are empty
+        if (registerDTO.getEmail().isBlank() || registerDTO.getName().isBlank() || registerDTO.getPassword().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("Cannot register with empty fields.");
+        }
+
+        // Check if the user already exists
         if (userRepository.existsByEmail(registerDTO.getEmail())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            return ResponseEntity.badRequest()
                     .body("Email is already taken!");
         }
 
+        // Check if the email follows the correct format
+        if (registerDTO.getEmail() != null && !registerDTO.getEmail().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            return ResponseEntity.badRequest().body("Invalid email format.");
+        }
+
+        // Check if the name follows the correct format
+        if (registerDTO.getName() != null && registerDTO.getName().isBlank()) {
+            return ResponseEntity.badRequest().body("Name cannot be empty.");
+        }
+
+
+        // Create the new user and save them
         User user = new User();
         user.setEmail(registerDTO.getEmail());
         user.setName(registerDTO.getName());

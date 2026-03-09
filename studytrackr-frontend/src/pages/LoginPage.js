@@ -29,7 +29,7 @@ function LoginPage(){
         const data = await response.json();
         console.log("Login successful:", data);
 
-        localStorage.setItem("userId", data.id); // Store user id
+        localStorage.setItem("token", data.token); // Store JWT
 
         navigate("/profile"); // Go to profile page
     }
@@ -97,7 +97,7 @@ outer:{
     width: "100vw",
 },
   container: {
-    height: "55vh",
+    height: "65vh",
     width: "50vh",
     display: "flex",
     flexDirection: "column",
