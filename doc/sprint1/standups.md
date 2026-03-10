@@ -171,11 +171,9 @@ the navigation bar into a component that can easily be used on all pages.
 
 1. After Dennis debugged the Profile Page UI and backend connection, I went back in and showed the group how to use the JWT that I implemented in the backend. It was an oversight of mine not to tell the group about the JWT or how to use it. So I edited the AuthResponseDTO to only send the token again and reconfigured the frontend to store the token and send it when making HTTP requests to endpoints other than “api/auth/**”. 
 
-Then, I adjusted some backend logic in the UserController and Profile Page to account for edge cases when users attempt to update their profile information. This included checking for differences + non-empty fields before actually changing anything, verifying input formats, and logging the user out if they update their email address (so that the JWT can be regenerated). 
+   Then, I adjusted some backend logic in the UserController and Profile Page to account for edge cases when users attempt to update their profile information. This included checking for differences + non-empty fields before actually changing anything, verifying input formats, and logging the user out if they update their email address (so that the JWT can be regenerated). 
 
-Additionally, I helped integrate Edward’s registration UI, and adjusted the Profile Page UI and backend to account for his requirements for the email and password formats.
-
- 
+   Additionally, I helped integrate Edward’s registration UI, and adjusted the Profile Page UI and backend to account for his requirements for the email and password formats.
 
 2. At this point in the sprint, there’s nothing left to do. We have our final working version for Sprint 1 and will prepare for Sprint 2. 
 
