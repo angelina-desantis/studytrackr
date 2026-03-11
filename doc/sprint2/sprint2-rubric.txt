@@ -1,4 +1,4 @@
-# Sprint 2 Marking Scheme
+# Sprint 2-3 Marking Scheme
 
 **Team Name:** StudyTrackr 
 
@@ -7,14 +7,14 @@
 ---
 ## Planning Meetings (SR(N-1).md, sprintN.md) (max 2 marks)
 
-  - SR1.md (Sprint Retrospective) (max 2 marks)
+  - SR(N-1).md (Sprint Retrospective) (max 2 marks)
     - 2 marks = Meeting is documented, participants are recorded, everyone has participated, analysis of good practices/bad practices were made.
     - 1 mark  = Meeting is documented, participants are not recorded or the majority has not participated, not enough analysis has been done
     - 0 marks = No meeting document submitted or the submitted document contains no relevant information
   
     Your Mark: _
  
-  - Sprint Planning meeting (sprint2.md) (max 2 marks)
+  - Sprint Planning meeting (sprintN.md) (max 2 marks)
     - 2 marks = Meeting and sprint goal is documented, all spikes clearly identified, team capacity recorded, participants are recorded, everyone has participated, decisions about user stories to be completed this sprint are clear, tasks breakdown is done.
     - 1 mark  = Meeting and sprint goal is documented, some spikes not clearly identified, one or more members of team's capacity not recorded, participants are not recorded or the majority has not participated, decisions are unclear,
     there is no clear evidence which user story will be completed or task breakdown is unclear or incomplete
