@@ -24,10 +24,10 @@ public class SessionController {
     private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
 
-    public SessionController(SessionRepository sessionRepository, UserRepository userRepository, SubjectRepository subjectRepository, SubjectRepository subjectRepository1) {
+    public SessionController(SessionRepository sessionRepository, UserRepository userRepository, SubjectRepository subjectRepository) {
         this.sessionRepository = sessionRepository;
         this.userRepository = userRepository;
-        this.subjectRepository = subjectRepository1;
+        this.subjectRepository = subjectRepository;
     }
 
     @GetMapping("/get")
