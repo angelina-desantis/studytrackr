@@ -107,6 +107,7 @@ public class SubjectController {
         return ResponseEntity.ok(response);
     }
 
+
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<?> deleteSubject(Authentication auth, @PathVariable("id") Long subjectID) {
         // Extract the email from the JWT
@@ -129,7 +130,7 @@ public class SubjectController {
         }
 
         // If the subject exists, check if this subject belongs to the logged-in user
-        if (subject.getUser().getId() != user.getId()) {
+        if (!(subject.getUser().getId().equals(user.getId()))) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body("Unable to delete this subject.");
         }
