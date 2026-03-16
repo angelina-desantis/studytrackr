@@ -4,12 +4,10 @@ public class SubjectResponseDTO {
 
     private Long id;
     private String subjectName;
-    private boolean deleted;
 
-    public SubjectResponseDTO(Long id, String subjectName, boolean deleted) {
+    public SubjectResponseDTO(Long id, String subjectName) {
         this.id = id;
         this.subjectName = subjectName;
-        this.deleted = deleted;
     }
 
     public Long getId() {
@@ -28,11 +26,4 @@ public class SubjectResponseDTO {
         this.subjectName = subjectName;
     }
 
-    public boolean isDeleted() {
-        return deleted;
-    }
-
-    public void setDeleted(boolean deleted) {
-        this.deleted = deleted;
-    }
 }

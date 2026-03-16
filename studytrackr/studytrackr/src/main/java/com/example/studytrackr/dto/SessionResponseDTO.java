@@ -6,21 +6,21 @@ import com.example.studytrackr.model.Time;
 public class SessionResponseDTO {
 
     private Long id;
-    private Long subjectID;
+    private String subjectName;
     private long activeDuration;
     private Time dateTime;
     private Reflection reflection;
     private String sessionNotes;
 
-    public SessionResponseDTO(Long id, Long subjectID, Time dateTime) {
+    public SessionResponseDTO(Long id, String subjectName, Time dateTime) {
         this.id = id;
-        this.subjectID = subjectID;
+        this.subjectName = subjectName;
         this.dateTime = dateTime;
     }
 
-    public SessionResponseDTO(Long id, Long subjectID, long activeDuration, Time dateTime, Reflection reflection, String sessionNotes) {
+    public SessionResponseDTO(Long id, String subjectName, long activeDuration, Time dateTime, Reflection reflection, String sessionNotes) {
         this.id = id;
-        this.subjectID = subjectID;
+        this.subjectName = subjectName;
         this.activeDuration = activeDuration;
         this.dateTime = dateTime;
         this.reflection = reflection;
@@ -35,12 +35,12 @@ public class SessionResponseDTO {
         this.id = id;
     }
 
-    public Long getSubjectID() {
-        return subjectID;
+    public String getSubjectName() {
+        return subjectName;
     }
 
-    public void setSubjectID(Long subjectID) {
-        this.subjectID = subjectID;
+    public void setSubjectName(String subjectName) {
+        this.subjectName = subjectName;
     }
 
     public long getActiveDuration() {

@@ -16,12 +16,7 @@ public class StudySession {
     @JoinColumn(name = "userID")
     private User user;
 
-    /*
-    This reflects the Many Study Sessions to One Subject Relationship
-     */
-    @ManyToOne
-    @JoinColumn(name = "subjectID")
-    private Subject subject;
+    private String subjectName;
 
     @Embedded
     private Time dateTime;
@@ -49,12 +44,12 @@ public class StudySession {
         this.user = user;
     }
 
-    public Subject getSubject() {
-        return subject;
+    public String getSubjectName() {
+        return subjectName;
     }
 
-    public void setSubject(Subject subject) {
-        this.subject = subject;
+    public void setSubjectName(String subjectName) {
+        this.subjectName = subjectName;
     }
 
     public Time getDateTime() {

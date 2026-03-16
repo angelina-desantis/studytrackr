@@ -51,7 +51,7 @@ public class SessionController {
         List<SessionResponseDTO> responseList = new ArrayList<>();
         for (StudySession session : studySessions) {
             SessionResponseDTO response = new SessionResponseDTO(
-                    session.getId(), session.getSubject().getId(), session.getActiveDuration(),
+                    session.getId(), session.getSubjectName(), session.getActiveDuration(),
                     session.getDateTime(), session.getReflection(), session.getSessionNotes()
             );
 
@@ -97,19 +97,12 @@ public class SessionController {
                     .body("Unable to create a study session with this subject.");
         }
 
-
-        // Check that this subject is not deleted
-        if (subject.isDeleted()) {
-            return ResponseEntity.badRequest()
-                    .body("Cannot create study session for deleted subject.");
-        }
-
         // Otherwise, create the study session
         Time time = new Time();
         time.setStartTime(startDTO.getStartTime());
 
         StudySession newSession = new StudySession();
-        newSession.setSubject(subject);
+        newSession.setSubjectName(subject.getName());
         newSession.setDateTime(time);
         newSession.setUser(user);
 
@@ -117,7 +110,7 @@ public class SessionController {
 
 
         // Create the DTO and send it back
-        SessionResponseDTO response = new SessionResponseDTO(newSession.getId(), newSession.getSubject().getId(), newSession.getDateTime());
+        SessionResponseDTO response = new SessionResponseDTO(newSession.getId(), newSession.getSubjectName(), newSession.getDateTime());
 
         return ResponseEntity.ok(response);
     }
@@ -214,7 +207,7 @@ public class SessionController {
 
 
         // Now return the patched session to the frontend
-        SessionResponseDTO patchedSession = new SessionResponseDTO(session.getId(), session.getSubject().getId(),
+        SessionResponseDTO patchedSession = new SessionResponseDTO(session.getId(), session.getSubjectName(),
                 session.getActiveDuration(), session.getDateTime(), session.getReflection(), session.getSessionNotes());
 
         return ResponseEntity.ok(patchedSession);
