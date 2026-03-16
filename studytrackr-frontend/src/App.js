@@ -9,6 +9,7 @@ import StudyTimer from "./pages/StudyTimer";
 import RegisterPage from "./pages/RegisterPage.js";
 import Register from "./pages/Register.js";
 import TestPage from "./pages/TestPage.js";
+import Schedule from "./pages/Schedule.js";
 
 
 function App() {
@@ -31,9 +32,10 @@ function PrivateRoute({ children }) {
         <Route path="/timer" element={<PrivateRoute> <StudyTimer /> </PrivateRoute>} />
         <Route path="/dashboard" element={<PrivateRoute><TestPage /></PrivateRoute>} />
         <Route path="/subjects" element={<PrivateRoute><TestPage /></PrivateRoute>} />   
+        <Route path="/schedule" element={<PrivateRoute><Schedule/></PrivateRoute>}/>
     </Routes>
    </BrowserRouter>
-
+    
   );
 }
 
