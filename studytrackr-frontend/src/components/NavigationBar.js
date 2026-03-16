@@ -5,7 +5,7 @@ function NavigationBar() {
   const navigate = useNavigate();
 
   // Logout out of current session
-  function handleLogout() { 
+  function handleLogout() {
     localStorage.removeItem("token");
     navigate("/login", { replace: true });
   }
@@ -17,9 +17,11 @@ function NavigationBar() {
       <div style={navbarStyles.navLinks}>
         <span onClick={handleLogout} style={navbarStyles.navLink}>Logout</span>
         <Link to="/dashboard" style={navbarStyles.navLink}>Dashboard</Link>
+        <Link to="/history" style={navbarStyles.navLink}>History</Link>
         <Link to="/subjects" style={navbarStyles.navLink}>Subjects</Link>
         <Link to="/timer" style={navbarStyles.navLink}>Timer</Link>
         <Link to="/profile" style={navbarStyles.navLink}>Profile</Link>
+
       </div>
     </div>
   );
@@ -46,9 +48,9 @@ const navbarStyles = {
     color: "black",
     letterSpacing: "-0.5px",
   },
-  navLinks: { 
-    display: "flex", 
-    gap: "30px" 
+  navLinks: {
+    display: "flex",
+    gap: "30px"
   },
   navLink: {
     textDecoration: "none",
