@@ -109,13 +109,14 @@ function StudyTimer() {
 
         const data = await response.json();
         /*
-          data is a list of SubjectResponseDTOs: { id, name } for the
+          data is a list of SubjectResponseDTOs: { id, subjectName } for the
           currently logged-in user. We keep the array minimal and use a
           default color for now.
         */
         const mapped = data.map((s, index) => ({
           id: s.id,
-          name: s.name,
+          // backend field is subjectName, we expose it as name for the UI
+          name: s.subjectName,
           // simple color palette just for UI distinction
           color: ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444'][index % 5],
         }));
