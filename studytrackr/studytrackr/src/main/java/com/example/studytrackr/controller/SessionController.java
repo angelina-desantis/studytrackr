@@ -64,6 +64,27 @@ public class SessionController {
     }
 
 
+    @GetMapping("/get/subject-names")
+    public ResponseEntity<?> getAllNames(Authentication auth) {
+        // Extract the email from the JWT
+        String email = auth.getName();
+
+        // Attempt to find the user so we can retrieve their subjects
+        User user = userRepository.findByEmail(email)
+                .orElse(null);
+
+        // If unable to find the user, return a not found response
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        // Find all distinct subject names from study sessions associated with the logged-in user
+        List<String> subjects = sessionRepository.findDistinctSubjectNames(user.getId());
+
+        return ResponseEntity.ok(subjects);
+    }
+
+
     @PostMapping("/create")
     public ResponseEntity<?> createSession(Authentication auth, @RequestBody SessionStartDTO startDTO) {
         // Extract the email from the JWT
