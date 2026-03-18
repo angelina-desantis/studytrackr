@@ -651,12 +651,6 @@ function StudyTimer() {
             {/* Action Buttons */}
             <div className="reflection-actions">
               <button
-                className="action-button action-button-outline"
-                onClick={handleSkipReflection}
-              >
-                Skip for Now
-              </button>
-              <button
                 className="action-button action-button-solid"
                 onClick={handleSaveReflection}
               >
