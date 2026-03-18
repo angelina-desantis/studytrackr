@@ -24,36 +24,32 @@ function SessionHistory() {
     { id: 5, name: 'Physics', color: '#EF4444' }
   ];
 
-  // Mock sessions data
   const mockSessions = [
-    {
-      id: 1,
-      subject: "Mathematics",
-      date: "2026-03-15",
-      startTime: "2026-03-15T19:50:00",
-      endTime: "2026-03-15T21:20:00",
-      duration: 90,
-      notes: "Worked on practice tests"
-    },
-    {
-      id: 2,
-      subject: "Science",
-      date: "2026-03-15",
-      startTime: "2026-03-15T14:29:00",
-      endTime: "2026-03-15T14:59:00",
-      duration: 30,
-      notes: "Reviewed notes"
-    },
-    {
-      id: 3,
-      subject: "Science",
-      date: "2026-03-14",
-      startTime: "2026-03-14T18:08:00",
-      endTime: "2026-03-14T19:38:00",
-      duration: 90,
-      notes: "Reviewed notes"
-    }
-  ];
+  {
+    id: 1,
+    subject: "Mathematics",
+    date: "2026-03-15",
+    startTime: "2026-03-15T19:50:00",
+    endTime: "2026-03-15T21:20:00",
+    duration: 90,
+    notes: "Worked on practice tests",
+    energyLevel: "good",
+    focusLevel: "great",
+    reflection: "Felt very productive today"
+  },
+  {
+    id: 2,
+    subject: "Science",
+    date: "2026-03-15",
+    startTime: "2026-03-15T14:29:00",
+    endTime: "2026-03-15T14:59:00",
+    duration: 30,
+    notes: "Reviewed notes",
+    energyLevel: "fair",
+    focusLevel: "good",
+    reflection: "Short but focused session"
+  }
+];
 
   // Lists sessions from most recent to earliest
   useEffect(() => {
@@ -208,7 +204,7 @@ function SessionHistory() {
 
               return (
                 <div className="history-card">
-                  <div key={date} className="session-day-group"> {/* <-- one box per day */}
+                  <div key={date} className="session-day-group"> {/* one box per day */}
 
                     {/* Day Header */}
                     <div className="session-day-header">
@@ -269,88 +265,100 @@ function SessionHistory() {
 
       {/*Session Info Popup when user clicks session object in history list */}
       {showSessionPopup && selectedSession && (
-        <div className="modal-overlay" onClick={closeSessionPopup}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close-button" onClick={closeSessionPopup}>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M15 5L5 15M5 5l10 10" />
-              </svg>
-            </button>
-            <div className="session-complete-card">
+  <div className="modal-overlay">
+    <div className="modal-content">
+      <button className="modal-close-button" onClick={closeSessionPopup}>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M15 5L5 15M5 5l10 10" />
+        </svg>
+      </button>
 
-              <h2 className="session-complete-title">Study Session Details</h2>
+      <div className="session-complete-card">
 
-              <div className="session-overview">
-                <h3 className="overview-title">Session Info</h3>
-                <div className="overview-fields">
+        <h2 className="session-complete-title">Study Session Details</h2>
 
-                  <div className="overview-field">
-                    <span className="field-label">Subject:</span>
-                    <span className="field-value">{selectedSession.subject}</span>
-                  </div>
+        {/* Session Overview */}
+        <div className="session-overview">
+          <h3 className="overview-title">Session Overview</h3>
 
-                  <div className="overview-field">
-                    <span className="field-label">Date completed:</span>
-                    <span className="field-value">{selectedSession.date}</span>
-                  </div>
+          <div className="overview-fields">
 
-                  <div className="overview-field">
-                    <span className="field-label">Duration:</span>
-                    <span className="field-value">{formatDuration(selectedSession.duration)}</span>
-                  </div>
-
-                  <div className="reflection-section">
-
-                    {/* Energy Level Output */}
-                    <label className="reflection-question">How was your energy level?</label>
-                    <ReadOnlyOptionButtons
-                      options={[
-                        { value: 'low', label: 'Low' },
-                        { value: 'fair', label: 'Fair' },
-                        { value: 'good', label: 'Good' },
-                        { value: 'great', label: 'Great' },
-                        { value: 'high', label: 'High' }
-                      ]}
-                      selectedValue={selectedSession.energyLevel}
-                    />
-                  </div>
-
-                  {/* Focus Level Output */}
-                  <div className="reflection-section">
-                    <label className="reflection-question">How was your focus?</label>
-                    <ReadOnlyOptionButtons
-                      options={[
-                        { value: 'poor', label: 'Poor' },
-                        { value: 'fair', label: 'Fair' },
-                        { value: 'good', label: 'Good' },
-                        { value: 'great', label: 'Great' },
-                        { value: 'laser', label: 'Laser' }
-                      ]}
-                      selectedValue={selectedSession.focusLevel}
-                    />
-                  </div>
-
-                </div>
-              </div>
-
-              <div className="reflection-section">
-                <label className="reflection-question">Description</label>
-                <p className="reflection-textarea">
-                  {selectedSession.notes || "No notes recorded for this session."}
-                </p>
-              </div>
-
-              <div className="reflection-section">
-                <label className="reflection-question">Session Notes: </label>
-                <p className="reflection-textarea">
-                  {selectedSession.notes || "No notes recorded for this session."}
-                </p>
-              </div>
-
+            <div className="overview-field">
+              <span className="field-label">Subject:</span>
+              <span className="field-value">{selectedSession.subject}</span>
             </div>
+
+            <div className="overview-field">
+              <span className="field-label">Duration:</span>
+              <span className="field-value">
+                {formatDuration(selectedSession.duration)}
+              </span>
+            </div>
+
+            <div className="overview-field">
+              <span className="field-label">Completed:</span>
+              <span className="field-value">
+                {new Date(selectedSession.endTime).toLocaleString()}
+              </span>
+            </div>
+
           </div>
         </div>
-      )}
+
+        {/* Energy Level */}
+        <div className="reflection-section">
+          <label className="reflection-question">How was your energy level?</label>
+
+          <ReadOnlyOptionButtons
+            options={[
+              { value: 'low', label: 'Low' },
+              { value: 'fair', label: 'Fair' },
+              { value: 'good', label: 'Good' },
+              { value: 'great', label: 'Great' },
+              { value: 'high', label: 'High' }
+            ]}
+            selectedValue={selectedSession.energyLevel}
+          />
+        </div>
+
+        {/* Focus Level */}
+        <div className="reflection-section">
+          <label className="reflection-question">How was your focus?</label>
+
+          <ReadOnlyOptionButtons
+            options={[
+              { value: 'poor', label: 'Poor' },
+              { value: 'fair', label: 'Fair' },
+              { value: 'good', label: 'Good' },
+              { value: 'great', label: 'Great' },
+              { value: 'laser', label: 'Laser' }
+            ]}
+            selectedValue={selectedSession.focusLevel}
+          />
+        </div>
+
+        {/* Reflection Notes */}
+        <div className="reflection-section">
+          <label className="reflection-question">Reflection Notes</label>
+
+          <p className="reflection-textarea">
+            {selectedSession.reflection || "No reflection notes recorded for this session."}
+          </p>
+        </div>
+
+        {/* Session Notes */}
+        <div className="reflection-section">
+          <label className="reflection-question">Session Notes</label>
+
+          <p className="reflection-textarea">
+            {selectedSession.notes || "No session notes recorded."}
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+)}
 
     </div>
   );
