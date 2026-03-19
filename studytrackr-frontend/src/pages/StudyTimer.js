@@ -47,9 +47,8 @@ function StudyTimer() {
   const [timerValue, setTimerValue] = useState(0); // in seconds
   const [sessionNotes, setSessionNotes] = useState('');
   const [showSessionComplete, setShowSessionComplete] = useState(false);
-  const [sessionData, setSessionData] = useState(null); // information shown in the reflection modal
-  const [sessionId, setSessionId] = useState(null); // id of the session created in the backend
-  
+  const [sessionData, setSessionData] = useState(null);
+
   // Reflection form state
   const [energyLevel, setEnergyLevel] = useState(null);
   const [focusLevel, setFocusLevel] = useState(null);
@@ -231,7 +230,7 @@ function StudyTimer() {
     setTimerState('idle');
     const selectedSubject = subjects.find(subj => subj.id === selectedSubjectId);
     const now = new Date();
-    
+
     // Create session data
     const session = {
       subjectId: selectedSubjectId,
@@ -240,7 +239,7 @@ function StudyTimer() {
       completedAt: now.toLocaleString(),
       notes: sessionNotes
     };
-    
+
     setSessionData(session);
     setShowSessionComplete(true);
   };
@@ -264,84 +263,23 @@ function StudyTimer() {
     }
   };
 
-  const handleSaveReflection = async () => {
-    /*
-      This function validates the reflection form and then sends a PATCH
-      request to /api/sessions/complete/{id} so the backend can store
-      the end time, duration, energy/focus levels and optional notes.
-    */
+  const handleSaveReflection = () => {
+    // Here you would save the session data with reflection
+    console.log('Saving session:', {
+      ...sessionData,
+      energyLevel,
+      focusLevel,
+      reflection
+    });
 
-    // Validation: require that a session exists and required fields are filled
-    if (!sessionId) {
-      alert('Unable to save: no active session found.');
-      return;
-    }
-
-    if (!energyLevel || !focusLevel) {
-      // All fields except the free-text reflection are required
-      alert('Please select both your energy level and focus level before saving.');
-      return;
-    }
-
-    if (!sessionData) {
-      alert('Unable to save: missing session information.');
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        alert('You need to be logged in to save this reflection.');
-        return;
-      }
-
-      const now = new Date();
-
-      // Map the labels used in the UI to the 1–5 scale expected by the backend
-      const energyMap = { low: 1, fair: 2, good: 3, great: 4, high: 5 };
-      const focusMap = { poor: 1, fair: 2, good: 3, great: 4, laser: 5 };
-
-      const body = {
-        endTime: now.toISOString(),
-        activeDuration: sessionData.duration, // seconds of the session
-        sessionNotes: sessionNotes,
-        energyLevel: energyMap[energyLevel],
-        focusLevel: focusMap[focusLevel],
-        reflectionNotes: reflection || '', // optional free-text field
-      };
-
-      const response = await fetch(`http://localhost:8080/api/sessions/complete/${sessionId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(body),
-      });
-
-      if (!response.ok) {
-        const text = await response.text();
-        alert(text || 'Unable to save reflection.');
-        return;
-      }
-
-      // After a successful save we reset state and send the user back
-      // to the study session overview page.
-      setTimerValue(0);
-      setSessionNotes('');
-      setEnergyLevel(null);
-      setFocusLevel(null);
-      setReflection('');
-      setShowSessionComplete(false);
-      setSessionData(null);
-      setSessionId(null);
-
-      // Navigate to your overview page (adjust the route if needed)
-      navigate('/dashboard');
-    } catch (err) {
-      console.error('Error saving reflection:', err);
-      alert('Error connecting to backend while saving reflection.');
-    }
+    // Reset everything
+    setTimerValue(0);
+    setSessionNotes('');
+    setEnergyLevel(null);
+    setFocusLevel(null);
+    setReflection('');
+    setShowSessionComplete(false);
+    setSessionData(null);
   };
 
   const handleSkipReflection = () => {
@@ -423,20 +361,20 @@ function StudyTimer() {
       case 'play':
         return (
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M3 2.5a.5.5 0 0 1 .83-.372l7 4.5a.5.5 0 0 1 0 .744l-7 4.5A.5.5 0 0 1 3 11.5v-9z"/>
+            <path d="M3 2.5a.5.5 0 0 1 .83-.372l7 4.5a.5.5 0 0 1 0 .744l-7 4.5A.5.5 0 0 1 3 11.5v-9z" />
           </svg>
         );
       case 'pause':
         return (
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M5.5 3.5a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V4a.5.5 0 0 1 .5-.5zm5 0a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V4a.5.5 0 0 1 .5-.5z"/>
+            <path d="M5.5 3.5a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V4a.5.5 0 0 1 .5-.5zm5 0a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V4a.5.5 0 0 1 .5-.5z" />
           </svg>
         );
       case 'stop':
         return (
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M3.5 3.5a.5.5 0 0 0-1 0v9a.5.5 0 0 0 1 0v-9zm9 0a.5.5 0 0 0-1 0v9a.5.5 0 0 0 1 0v-9z"/>
-            <rect x="4.5" y="3.5" width="7" height="9" rx="1"/>
+            <path d="M3.5 3.5a.5.5 0 0 0-1 0v9a.5.5 0 0 0 1 0v-9zm9 0a.5.5 0 0 0-1 0v9a.5.5 0 0 0 1 0v-9z" />
+            <rect x="4.5" y="3.5" width="7" height="9" rx="1" />
           </svg>
         );
       default:
@@ -444,7 +382,7 @@ function StudyTimer() {
     }
   };
 
-  
+
 
   return (
     <div className="study-timer-container">
@@ -453,7 +391,7 @@ function StudyTimer() {
       <br></br>
       <br></br>
       <br></br>
-      
+
       {/* Header Section */}
       <div className="timer-header">
         <h1 className="timer-title">Study Timer</h1>
@@ -561,102 +499,108 @@ function StudyTimer() {
               </svg>
             </button>
             <div className="session-complete-card">
-            <h2 className="session-complete-title">Session Complete!</h2>
+              <h2 className="session-complete-title">Session Complete!</h2>
 
-            {/* Session Overview */}
-            <div className="session-overview">
-              <h3 className="overview-title">Session Overview</h3>
-              <div className="overview-fields">
-                <div className="overview-field">
-                  <span className="field-label">Subject:</span>
-                  <span className="field-value">{sessionData.subjectName}</span>
+              {/* Session Overview */}
+              <div className="session-overview">
+                <h3 className="overview-title">Session Overview</h3>
+                <div className="overview-fields">
+                  <div className="overview-field">
+                    <span className="field-label">Subject:</span>
+                    <span className="field-value">{sessionData.subjectName}</span>
+                  </div>
+                  <div className="overview-field">
+                    <span className="field-label">Duration:</span>
+                    <span className="field-value">{formatDuration(sessionData.duration)}</span>
+                  </div>
+                  <div className="overview-field">
+                    <span className="field-label">Completed:</span>
+                    <span className="field-value">{sessionData.completedAt}</span>
+                  </div>
                 </div>
-                <div className="overview-field">
-                  <span className="field-label">Duration:</span>
-                  <span className="field-value">{formatDuration(sessionData.duration)}</span>
+              </div>
+
+              {/* Energy Level */}
+              <div className="reflection-section">
+                <label className="reflection-question">How was your energy level?</label>
+                <div className="option-buttons">
+                  {[
+                    { value: 'low', label: 'Low' },
+                    { value: 'fair', label: 'Fair' },
+                    { value: 'good', label: 'Good' },
+                    { value: 'great', label: 'Great' },
+                    { value: 'high', label: 'High' }
+                  ].map(option => (
+                    <button
+                      key={option.value}
+                      className={`option-button ${energyLevel === option.value ? 'selected' : ''}`}
+                      onClick={() => setEnergyLevel(option.value)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
                 </div>
-                <div className="overview-field">
-                  <span className="field-label">Completed:</span>
-                  <span className="field-value">{sessionData.completedAt}</span>
+              </div>
+
+              {/* Focus Level */}
+              <div className="reflection-section">
+                <label className="reflection-question">How was your focus?</label>
+                <div className="option-buttons">
+                  {[
+                    { value: 'poor', label: 'Poor' },
+                    { value: 'fair', label: 'Fair' },
+                    { value: 'good', label: 'Good' },
+                    { value: 'great', label: 'Great' },
+                    { value: 'laser', label: 'Laser' }
+                  ].map(option => (
+                    <button
+                      key={option.value}
+                      className={`option-button ${focusLevel === option.value ? 'selected' : ''}`}
+                      onClick={() => setFocusLevel(option.value)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
                 </div>
               </div>
-            </div>
 
-            {/* Energy Level */}
-            <div className="reflection-section">
-              <label className="reflection-question">How was your energy level?</label>
-              <div className="option-buttons">
-                {[
-                  { value: 'low', label: 'Low' },
-                  { value: 'fair', label: 'Fair' },
-                  { value: 'good', label: 'Good' },
-                  { value: 'great', label: 'Great' },
-                  { value: 'high', label: 'High' }
-                ].map(option => (
-                  <button
-                    key={option.value}
-                    className={`option-button ${energyLevel === option.value ? 'selected' : ''}`}
-                    onClick={() => setEnergyLevel(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+              {/* Reflection Text */}
+              <div className="reflection-section">
+                <label htmlFor="reflection-text" className="reflection-question">
+                  Reflection (Optional)
+                </label>
+                <p className="reflection-help">
+                  Reflecting on your study sessions helps reinforce learning and improve future sessions
+                </p>
+                <textarea
+                  id="reflection-text"
+                  className="reflection-textarea"
+                  placeholder="What did you learn? What went well? What could be improved?"
+                  value={reflection}
+                  onChange={(e) => setReflection(e.target.value)}
+                  maxLength={2000}
+                  rows={5}
+                />
+                <div className="notes-counter">
+                  {reflection.length} / 2000 characters
+                </div>
               </div>
-            </div>
 
-            {/* Focus Level */}
-            <div className="reflection-section">
-              <label className="reflection-question">How was your focus?</label>
-              <div className="option-buttons">
-                {[
-                  { value: 'poor', label: 'Poor' },
-                  { value: 'fair', label: 'Fair' },
-                  { value: 'good', label: 'Good' },
-                  { value: 'great', label: 'Great' },
-                  { value: 'laser', label: 'Laser' }
-                ].map(option => (
-                  <button
-                    key={option.value}
-                    className={`option-button ${focusLevel === option.value ? 'selected' : ''}`}
-                    onClick={() => setFocusLevel(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+              {/* Action Buttons */}
+              <div className="reflection-actions">
+                <button
+                  className="action-button action-button-outline"
+                  onClick={handleSkipReflection}
+                >
+                  Skip for Now
+                </button>
+                <button
+                  className="action-button action-button-solid"
+                  onClick={handleSaveReflection}
+                >
+                  Save Reflection
+                </button>
               </div>
-            </div>
-
-            {/* Reflection Text */}
-            <div className="reflection-section">
-              <label htmlFor="reflection-text" className="reflection-question">
-                Reflection (Optional)
-              </label>
-              <p className="reflection-help">
-                Reflecting on your study sessions helps reinforce learning and improve future sessions
-              </p>
-              <textarea
-                id="reflection-text"
-                className="reflection-textarea"
-                placeholder="What did you learn? What went well? What could be improved?"
-                value={reflection}
-                onChange={(e) => setReflection(e.target.value)}
-                maxLength={2000}
-                rows={5}
-              />
-              <div className="notes-counter">
-                {reflection.length} / 2000 characters
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="reflection-actions">
-              <button
-                className="action-button action-button-solid"
-                onClick={handleSaveReflection}
-              >
-                Save Reflection
-              </button>
-            </div>
             </div>
           </div>
         </div>
