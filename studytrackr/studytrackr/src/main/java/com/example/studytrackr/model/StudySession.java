@@ -23,6 +23,7 @@ public class StudySession {
 
     private long activeDuration;
 
+    @Column(length = 2000)
     private String sessionNotes;
 
     @Embedded

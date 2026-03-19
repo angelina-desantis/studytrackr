@@ -23,6 +23,7 @@ public class SessionController {
     private final SessionRepository sessionRepository;
     private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
+    private final int CHAR_LIMIT = 2000;
 
     public SessionController(SessionRepository sessionRepository, UserRepository userRepository, SubjectRepository subjectRepository) {
         this.sessionRepository = sessionRepository;
@@ -199,6 +200,12 @@ public class SessionController {
         if (endDTO.getEnergyLevel() < 1 || endDTO.getEnergyLevel() > 5 || endDTO.getFocusLevel() < 1 || endDTO.getFocusLevel() > 5) {
             return ResponseEntity.badRequest()
                     .body("Energy and focus levels should be between 1 and 5, inclusive");
+        }
+
+        // Check that the note are shorter than 2000 characters
+        if (endDTO.getSessionNotes().length() > CHAR_LIMIT || endDTO.getReflectionNotes().length() > CHAR_LIMIT) {
+            return ResponseEntity.badRequest()
+                    .body("Notes are too long.");
         }
 
         // Patch the session now

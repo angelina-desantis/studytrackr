@@ -22,6 +22,7 @@ public class SubjectController {
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
     private final int SUBJECT_LIMIT = 10;
+    private final int CHAR_LIMIT = 255;
 
     public SubjectController(SubjectRepository subjectRepository, UserRepository userRepository) {
         this.subjectRepository = subjectRepository;
@@ -86,6 +87,12 @@ public class SubjectController {
         if (subjectRepository.countByUserId(user.getId()) == SUBJECT_LIMIT) {
             return ResponseEntity.badRequest()
                     .body("Subject limit of " + SUBJECT_LIMIT + " has been reached!");
+        }
+
+        // Check that the name is less than 255 characters
+        if (subjectName.length() > CHAR_LIMIT) {
+            return ResponseEntity.badRequest()
+                    .body("Subject name is too long.");
         }
 
         // Check that the user doesn't already have a subject with this name
