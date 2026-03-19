@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom'; // used to send the user back to the overview page
 import './styles/StudyTimer.css';
 import NavigationBar from '../components/NavigationBar';
 
 function StudyTimer() {
+
+  // react-router hook so we can redirect after saving a reflection
+  const navigate = useNavigate();
 
   // Backend connection code - commented out for now
   // const [subjects, setSubjects] = useState([]);
@@ -39,7 +43,7 @@ function StudyTimer() {
 
   // Timer state management
   const [timerState, setTimerState] = useState('idle'); // idle, running, or paused
-  const [selectedSubjectId, setSelectedSubjectId] = useState(1);
+  const [selectedSubjectId, setSelectedSubjectId] = useState(null); // set once we know the real subjects
   const [timerValue, setTimerValue] = useState(0); // in seconds
   const [sessionNotes, setSessionNotes] = useState('');
   const [showSessionComplete, setShowSessionComplete] = useState(false);
@@ -53,14 +57,10 @@ function StudyTimer() {
   // Use ref to store interval ID
   const intervalRef = useRef(null);
 
-  // Mock subjects data
-  const subjects = [
-    { id: 1, name: 'Mathematics', color: '#3B82F6' },
-    { id: 2, name: 'Science', color: '#10B981' },
-    { id: 3, name: 'History', color: '#F59E0B' },
-    { id: 4, name: 'English', color: '#8B5CF6' },
-    { id: 5, name: 'Physics', color: '#EF4444' }
-  ];
+  // Subjects loaded from the backend so their IDs match real Subject entities
+  const [subjects, setSubjects] = useState([]);
+  const [subjectsLoading, setSubjectsLoading] = useState(true);
+  const [subjectsError, setSubjectsError] = useState(null);
 
   // Study tips data
   const studyTips = [
@@ -80,6 +80,63 @@ function StudyTimer() {
       category: 'health'
     }
   ];
+
+  // Load subjects belonging to the logged-in user from the backend
+  useEffect(() => {
+    const fetchSubjects = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          setSubjectsError('You need to be logged in to load subjects.');
+          setSubjectsLoading(false);
+          return;
+        }
+
+        const response = await fetch('http://localhost:8080/api/subjects/get', {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          const text = await response.text();
+          setSubjectsError(text || 'Unable to load subjects.');
+          setSubjectsLoading(false);
+          return;
+        }
+
+        const data = await response.json();
+        /*
+          data is a list of SubjectResponseDTOs: { id, subjectName } for the
+          currently logged-in user. We keep the array minimal and use a
+          default color for now.
+        */
+        const mapped = data.map((s, index) => ({
+          id: s.id,
+          // backend field is subjectName, we expose it as name for the UI
+          name: s.subjectName,
+          // simple color palette just for UI distinction
+          color: ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444'][index % 5],
+        }));
+
+        setSubjects(mapped);
+
+        // If there is at least one subject, pre-select the first one
+        if (mapped.length > 0) {
+          setSelectedSubjectId(mapped[0].id);
+        }
+
+        setSubjectsLoading(false);
+      } catch (err) {
+        console.error('Error loading subjects:', err);
+        setSubjectsError('Error connecting to backend while loading subjects.');
+        setSubjectsLoading(false);
+      }
+    };
+
+    fetchSubjects();
+  }, []);
 
   // Format time from seconds to HH:mm:ss
   const formatTime = (seconds) => {
@@ -114,12 +171,51 @@ function StudyTimer() {
   const selectedSubject = subjects.find(subj => subj.id === selectedSubjectId);
 
   // Button handlers
-  const handleStart = () => {
+  const handleStart = async () => {
     if (!selectedSubjectId) {
       alert('Please select a subject before starting');
       return;
     }
-    setTimerState('running');
+    /*
+      When a session starts we create a study session in the backend so that
+      we have a session id that can later be completed with reflection info.
+    */
+    try {
+      const token = localStorage.getItem('token'); // JWT created at login
+      if (!token) {
+        alert('You need to be logged in to start a session.');
+        return;
+      }
+
+      const now = new Date();
+
+      const response = await fetch('http://localhost:8080/api/sessions/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          // SessionStartDTO expects a startTime and subjectID
+          startTime: now.toISOString(),
+          subjectID: selectedSubjectId,
+        }),
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        alert(text || 'Unable to start study session.');
+        return;
+      }
+
+      const data = await response.json();
+      // Save the id returned from the backend so we can PATCH it on completion
+      setSessionId(data.id);
+      setTimerState('running');
+    } catch (err) {
+      console.error('Error starting session:', err);
+      alert('Error connecting to backend while starting session.');
+    }
   };
 
   const handlePause = () => {
