@@ -9,6 +9,6 @@ public interface SubjectRepository extends JpaRepository<Subject, Long> {
     // Gives us save(), findAll(), findById(), deleteById() automatically
 
     boolean existsByUserIdAndName(Long userID, String subjectName);
-    int countByUserIdAndDeletedFalse(Long userID);
+    int countByUserId(Long userID);
     List<Subject> findAllByUserId(Long userID);
 }

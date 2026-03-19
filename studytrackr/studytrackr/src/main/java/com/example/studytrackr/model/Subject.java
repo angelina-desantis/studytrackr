@@ -32,22 +32,6 @@ public class Subject {
     @JoinColumn(name = "userID")
     private User user;
 
-    /*
-    We want to be able to delete subjects, but still keep the data integrity of the StudySession table (FK not null).
-    This flag shows whether a session was deleted.
-    If deleted, it won't be accessible in the dropdown menu in the Timer page.
-    If deleted, users can still filter their study sessions by historical subjects.
-     */
-    private boolean deleted;
-
-    public Subject() {
-        this.deleted = false;
-    }
-
-    public Subject(String name) {
-        this.name = name;
-    }
-
     public Long getId() { 
     	return id; 
     }
@@ -55,6 +39,7 @@ public class Subject {
     public void setId(Long id) {
         this.id = id;
     }
+
     public String getName() { 
     	return name; 
     }
@@ -71,11 +56,4 @@ public class Subject {
         this.user = user;
     }
 
-    public boolean isDeleted() {
-        return deleted;
-    }
-
-    public void setDeleted(boolean deleted) {
-        this.deleted = deleted;
-    }
 }

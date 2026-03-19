@@ -50,7 +50,7 @@ public class SubjectController {
         List<SubjectResponseDTO> responseList = new ArrayList<>();
 
         for (Subject subject : subjectList) {
-            SubjectResponseDTO response = new SubjectResponseDTO(subject.getId(), subject.getName(), subject.isDeleted());
+            SubjectResponseDTO response = new SubjectResponseDTO(subject.getId(), subject.getName());
             responseList.add(response);
         }
 
@@ -83,7 +83,7 @@ public class SubjectController {
         }
 
         // Check that the subject limit hasn't been reached
-        if (subjectRepository.countByUserIdAndDeletedFalse(user.getId()) == SUBJECT_LIMIT) {
+        if (subjectRepository.countByUserId(user.getId()) == SUBJECT_LIMIT) {
             return ResponseEntity.badRequest()
                     .body("Subject limit of " + SUBJECT_LIMIT + " has been reached!");
         }
@@ -102,10 +102,11 @@ public class SubjectController {
         subjectRepository.save(subject);
 
         // Return the subject to the frontend in the form of a subject response DTO
-        SubjectResponseDTO response = new SubjectResponseDTO(subject.getId(), subject.getName(), subject.isDeleted());
+        SubjectResponseDTO response = new SubjectResponseDTO(subject.getId(), subject.getName());
 
         return ResponseEntity.ok(response);
     }
+
 
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<?> deleteSubject(Authentication auth, @PathVariable("id") Long subjectID) {
@@ -129,20 +130,16 @@ public class SubjectController {
         }
 
         // If the subject exists, check if this subject belongs to the logged-in user
-        if (subject.getUser().getId() != user.getId()) {
+        if (!(subject.getUser().getId().equals(user.getId()))) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body("Unable to delete this subject.");
         }
 
 
-        // If previous criteria succeeds, update the subject
-        subject.setDeleted(true);
-        subjectRepository.save(subject);
+        // If previous criteria succeeds, delete the subject from the database
+        subjectRepository.deleteById(subjectID);
 
-        // Send a new SubjectResponse so that the frontend can delete the old one and receive the new one
-        SubjectResponseDTO response = new SubjectResponseDTO(subject.getId(), subject.getName(), subject.isDeleted());
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok("Subject was successfully deleted!");
 
     }
 }
