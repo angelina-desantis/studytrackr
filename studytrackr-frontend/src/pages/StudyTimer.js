@@ -54,6 +54,7 @@ function StudyTimer() {
   const [energyLevel, setEnergyLevel] = useState(null);
   const [focusLevel, setFocusLevel] = useState(null);
   const [reflection, setReflection] = useState('');
+  const [endTime, setEndTime] = useState(null);
 
   // Use ref to store interval ID
   const intervalRef = useRef(null);
@@ -231,6 +232,7 @@ function StudyTimer() {
     setTimerState('idle');
     const selectedSubject = subjects.find(subj => subj.id === selectedSubjectId);
     const now = new Date();
+    setEndTime(now);
     
     // Create session data
     const session = {
@@ -295,14 +297,12 @@ function StudyTimer() {
         return;
       }
 
-      const now = new Date();
-
       // Map the labels used in the UI to the 1–5 scale expected by the backend
       const energyMap = { low: 1, fair: 2, good: 3, great: 4, high: 5 };
       const focusMap = { poor: 1, fair: 2, good: 3, great: 4, laser: 5 };
 
       const body = {
-        endTime: now.toISOString(),
+        endTime: endTime.toISOString(),
         activeDuration: sessionData.duration, // seconds of the session
         sessionNotes: sessionNotes,
         energyLevel: energyMap[energyLevel],
@@ -332,6 +332,7 @@ function StudyTimer() {
       setEnergyLevel(null);
       setFocusLevel(null);
       setReflection('');
+      setEndTime(null);
       setShowSessionComplete(false);
       setSessionData(null);
       setSessionId(null);
@@ -342,17 +343,6 @@ function StudyTimer() {
       console.error('Error saving reflection:', err);
       alert('Error connecting to backend while saving reflection.');
     }
-  };
-
-  const handleSkipReflection = () => {
-    // Reset without saving reflection
-    setTimerValue(0);
-    setSessionNotes('');
-    setEnergyLevel(null);
-    setFocusLevel(null);
-    setReflection('');
-    setShowSessionComplete(false);
-    setSessionData(null);
   };
 
   // Format duration for display
@@ -553,13 +543,8 @@ function StudyTimer() {
 
       {/* Session Complete / Reflection Modal Popup */}
       {showSessionComplete && sessionData && (
-        <div className="modal-overlay" onClick={handleSkipReflection}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close-button" onClick={handleSkipReflection}>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M15 5L5 15M5 5l10 10" />
-              </svg>
-            </button>
+        <div className="modal-overlay">
+          <div className="modal-content">
             <div className="session-complete-card">
             <h2 className="session-complete-title">Session Complete!</h2>
 
