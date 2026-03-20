@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom'; // used to send the user back to the overview page
-import './styles/StudyTimer.css';
-import NavigationBar from '../components/NavigationBar';
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom"; // used to send the user back to the overview page
+import "./styles/StudyTimer.css";
+import NavigationBar from "../components/NavigationBar";
 
 function StudyTimer() {
-
   // react-router hook so we can redirect after saving a reflection
   const navigate = useNavigate();
 
@@ -42,17 +41,18 @@ function StudyTimer() {
   // };
 
   // Timer state management
-  const [timerState, setTimerState] = useState('idle'); // idle, running, or paused
+  const [timerState, setTimerState] = useState("idle"); // idle, running, or paused
   const [selectedSubjectId, setSelectedSubjectId] = useState(null); // set once we know the real subjects
   const [timerValue, setTimerValue] = useState(0); // in seconds
-  const [sessionNotes, setSessionNotes] = useState('');
+  const [sessionNotes, setSessionNotes] = useState("");
   const [showSessionComplete, setShowSessionComplete] = useState(false);
   const [sessionData, setSessionData] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
 
   // Reflection form state
   const [energyLevel, setEnergyLevel] = useState(null);
   const [focusLevel, setFocusLevel] = useState(null);
-  const [reflection, setReflection] = useState('');
+  const [reflection, setReflection] = useState("");
 
   // Use ref to store interval ID
   const intervalRef = useRef(null);
@@ -66,34 +66,34 @@ function StudyTimer() {
   const studyTips = [
     {
       id: 1,
-      text: 'Take regular breaks every 25-30 minutes to maintain focus',
-      category: 'productivity'
+      text: "Take regular breaks every 25-30 minutes to maintain focus",
+      category: "productivity",
     },
     {
       id: 2,
-      text: 'Review your notes within 24 hours to improve retention',
-      category: 'learning'
+      text: "Review your notes within 24 hours to improve retention",
+      category: "learning",
     },
     {
       id: 3,
-      text: 'Stay hydrated and keep healthy snacks nearby',
-      category: 'health'
-    }
+      text: "Stay hydrated and keep healthy snacks nearby",
+      category: "health",
+    },
   ];
 
   // Load subjects belonging to the logged-in user from the backend
   useEffect(() => {
     const fetchSubjects = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem("token");
         if (!token) {
-          setSubjectsError('You need to be logged in to load subjects.');
+          setSubjectsError("You need to be logged in to load subjects.");
           setSubjectsLoading(false);
           return;
         }
 
-        const response = await fetch('http://localhost:8080/api/subjects/get', {
-          method: 'GET',
+        const response = await fetch("http://localhost:8080/api/subjects/get", {
+          method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -101,7 +101,7 @@ function StudyTimer() {
 
         if (!response.ok) {
           const text = await response.text();
-          setSubjectsError(text || 'Unable to load subjects.');
+          setSubjectsError(text || "Unable to load subjects.");
           setSubjectsLoading(false);
           return;
         }
@@ -112,13 +112,25 @@ function StudyTimer() {
           currently logged-in user. We keep the array minimal and use a
           default color for now.
         */
-        const mapped = data.map((s, index) => ({
-          id: s.id,
-          // backend field is subjectName, we expose it as name for the UI
-          name: s.subjectName,
-          // simple color palette just for UI distinction
-          color: ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444'][index % 5],
-        }));
+        // const mapped = data.map((s, index) => ({
+        //   id: s.id,
+        //   // backend field is subjectName, we expose it as name for the UI
+        //   name: s.subjectName,
+        //   // simple color palette just for UI distinction
+        //   color: ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444'][index % 5],
+        // }));
+
+        const mapped = data.map((s) => {
+          const meta = JSON.parse(
+            localStorage.getItem("studytrackr_subject_meta") || "{}",
+          );
+          const subjectMeta = meta[s.id] || {};
+          return {
+            id: s.id,
+            name: s.subjectName,
+            color: subjectMeta.color || "#3B82F6",
+          };
+        });
 
         setSubjects(mapped);
 
@@ -129,8 +141,8 @@ function StudyTimer() {
 
         setSubjectsLoading(false);
       } catch (err) {
-        console.error('Error loading subjects:', err);
-        setSubjectsError('Error connecting to backend while loading subjects.');
+        console.error("Error loading subjects:", err);
+        setSubjectsError("Error connecting to backend while loading subjects.");
         setSubjectsLoading(false);
       }
     };
@@ -143,14 +155,14 @@ function StudyTimer() {
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
-    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   };
 
   // Timer functionality with useEffect
   useEffect(() => {
-    if (timerState === 'running') {
+    if (timerState === "running") {
       intervalRef.current = setInterval(() => {
-        setTimerValue(prev => prev + 1);
+        setTimerValue((prev) => prev + 1);
       }, 1000);
     } else {
       if (intervalRef.current) {
@@ -168,12 +180,14 @@ function StudyTimer() {
   }, [timerState]);
 
   // Get selected subject
-  const selectedSubject = subjects.find(subj => subj.id === selectedSubjectId);
+  const selectedSubject = subjects.find(
+    (subj) => subj.id === selectedSubjectId,
+  );
 
   // Button handlers
   const handleStart = async () => {
     if (!selectedSubjectId) {
-      alert('Please select a subject before starting');
+      alert("Please select a subject before starting");
       return;
     }
     /*
@@ -181,63 +195,68 @@ function StudyTimer() {
       we have a session id that can later be completed with reflection info.
     */
     try {
-      const token = localStorage.getItem('token'); // JWT created at login
+      const token = localStorage.getItem("token"); // JWT created at login
       if (!token) {
-        alert('You need to be logged in to start a session.');
+        alert("You need to be logged in to start a session.");
         return;
       }
 
       const now = new Date();
 
-      const response = await fetch('http://localhost:8080/api/sessions/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+      const response = await fetch(
+        "http://localhost:8080/api/sessions/create",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            // SessionStartDTO expects a startTime and subjectID
+            startTime: now.toISOString(),
+            subjectID: selectedSubjectId,
+          }),
         },
-        body: JSON.stringify({
-          // SessionStartDTO expects a startTime and subjectID
-          startTime: now.toISOString(),
-          subjectID: selectedSubjectId,
-        }),
-      });
+      );
 
       if (!response.ok) {
         const text = await response.text();
-        alert(text || 'Unable to start study session.');
+        alert(text || "Unable to start study session.");
         return;
       }
 
       const data = await response.json();
       // Save the id returned from the backend so we can PATCH it on completion
       setSessionId(data.id);
-      setTimerState('running');
+      setTimerState("running");
     } catch (err) {
-      console.error('Error starting session:', err);
-      alert('Error connecting to backend while starting session.');
+      console.error("Error starting session:", err);
+      alert("Error connecting to backend while starting session.");
     }
   };
 
   const handlePause = () => {
-    setTimerState('paused');
+    setTimerState("paused");
   };
 
   const handleResume = () => {
-    setTimerState('running');
+    setTimerState("running");
   };
 
   const handleStop = () => {
-    setTimerState('idle');
-    const selectedSubject = subjects.find(subj => subj.id === selectedSubjectId);
+    setTimerState("idle");
+    const selectedSubject = subjects.find(
+      (subj) => subj.id === selectedSubjectId,
+    );
     const now = new Date();
 
     // Create session data
     const session = {
       subjectId: selectedSubjectId,
-      subjectName: selectedSubject?.name || 'Unknown',
+      subjectName: selectedSubject?.name || "Unknown",
       duration: timerValue,
       completedAt: now.toLocaleString(),
-      notes: sessionNotes
+      notes: sessionNotes,
     };
 
     setSessionData(session);
@@ -246,16 +265,16 @@ function StudyTimer() {
 
   const handleButtonClick = (buttonId) => {
     switch (buttonId) {
-      case 'start':
+      case "start":
         handleStart();
         break;
-      case 'pause':
+      case "pause":
         handlePause();
         break;
-      case 'resume':
+      case "resume":
         handleResume();
         break;
-      case 'stop':
+      case "stop":
         handleStop();
         break;
       default:
@@ -265,19 +284,19 @@ function StudyTimer() {
 
   const handleSaveReflection = () => {
     // Here you would save the session data with reflection
-    console.log('Saving session:', {
+    console.log("Saving session:", {
       ...sessionData,
       energyLevel,
       focusLevel,
-      reflection
+      reflection,
     });
 
     // Reset everything
     setTimerValue(0);
-    setSessionNotes('');
+    setSessionNotes("");
     setEnergyLevel(null);
     setFocusLevel(null);
-    setReflection('');
+    setReflection("");
     setShowSessionComplete(false);
     setSessionData(null);
   };
@@ -285,10 +304,10 @@ function StudyTimer() {
   const handleSkipReflection = () => {
     // Reset without saving reflection
     setTimerValue(0);
-    setSessionNotes('');
+    setSessionNotes("");
     setEnergyLevel(null);
     setFocusLevel(null);
-    setReflection('');
+    setReflection("");
     setShowSessionComplete(false);
     setSessionData(null);
   };
@@ -305,49 +324,49 @@ function StudyTimer() {
 
   // Get control buttons based on timer state
   const getControlButtons = () => {
-    if (timerState === 'idle') {
+    if (timerState === "idle") {
       return [
         {
-          id: 'start',
-          label: 'Start Session',
-          icon: 'play',
-          color: 'gray',
-          disabled: !selectedSubjectId
-        }
+          id: "start",
+          label: "Start Session",
+          icon: "play",
+          color: "gray",
+          disabled: !selectedSubjectId,
+        },
       ];
-    } else if (timerState === 'running') {
+    } else if (timerState === "running") {
       return [
         {
-          id: 'pause',
-          label: 'Pause Session',
-          icon: 'pause',
-          color: 'gray',
-          disabled: false
+          id: "pause",
+          label: "Pause Session",
+          icon: "pause",
+          color: "gray",
+          disabled: false,
         },
         {
-          id: 'stop',
-          label: 'Stop & Save',
-          icon: 'stop',
-          color: 'red',
-          disabled: false
-        }
+          id: "stop",
+          label: "Stop & Save",
+          icon: "stop",
+          color: "red",
+          disabled: false,
+        },
       ];
-    } else if (timerState === 'paused') {
+    } else if (timerState === "paused") {
       return [
         {
-          id: 'resume',
-          label: 'Resume',
-          icon: 'play',
-          color: 'gray',
-          disabled: false
+          id: "resume",
+          label: "Resume",
+          icon: "play",
+          color: "gray",
+          disabled: false,
         },
         {
-          id: 'stop',
-          label: 'Stop & Save',
-          icon: 'stop',
-          color: 'red',
-          disabled: false
-        }
+          id: "stop",
+          label: "Stop & Save",
+          icon: "stop",
+          color: "red",
+          disabled: false,
+        },
       ];
     }
     return [];
@@ -358,19 +377,19 @@ function StudyTimer() {
   // Icon component helper
   const renderIcon = (iconName) => {
     switch (iconName) {
-      case 'play':
+      case "play":
         return (
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
             <path d="M3 2.5a.5.5 0 0 1 .83-.372l7 4.5a.5.5 0 0 1 0 .744l-7 4.5A.5.5 0 0 1 3 11.5v-9z" />
           </svg>
         );
-      case 'pause':
+      case "pause":
         return (
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
             <path d="M5.5 3.5a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V4a.5.5 0 0 1 .5-.5zm5 0a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V4a.5.5 0 0 1 .5-.5z" />
           </svg>
         );
-      case 'stop':
+      case "stop":
         return (
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
             <path d="M3.5 3.5a.5.5 0 0 0-1 0v9a.5.5 0 0 0 1 0v-9zm9 0a.5.5 0 0 0-1 0v9a.5.5 0 0 0 1 0v-9z" />
@@ -381,8 +400,6 @@ function StudyTimer() {
         return null;
     }
   };
-
-
 
   return (
     <div className="study-timer-container">
@@ -395,7 +412,9 @@ function StudyTimer() {
       {/* Header Section */}
       <div className="timer-header">
         <h1 className="timer-title">Study Timer</h1>
-        <p className="timer-subtitle">Focus on your studies and track your time effortlessly</p>
+        <p className="timer-subtitle">
+          Focus on your studies and track your time effortlessly
+        </p>
       </div>
 
       <div className="timer-content">
@@ -413,14 +432,14 @@ function StudyTimer() {
               className="subject-select"
               value={selectedSubjectId}
               onChange={(e) => setSelectedSubjectId(Number(e.target.value))}
-              disabled={timerState !== 'idle'}
+              disabled={timerState !== "idle"}
               style={{
-                borderLeftColor: selectedSubject?.color || '#3B82F6',
-                opacity: timerState !== 'idle' ? 0.6 : 1,
-                cursor: timerState !== 'idle' ? 'not-allowed' : 'pointer'
+                borderLeftColor: selectedSubject?.color || "#3B82F6",
+                opacity: timerState !== "idle" ? 0.6 : 1,
+                cursor: timerState !== "idle" ? "not-allowed" : "pointer",
               }}
             >
-              {subjects.map(subject => (
+              {subjects.map((subject) => (
                 <option key={subject.id} value={subject.id}>
                   {subject.name}
                 </option>
@@ -442,7 +461,7 @@ function StudyTimer() {
 
           {/* Control Buttons */}
           <div className="timer-controls">
-            {controlButtons.map(button => (
+            {controlButtons.map((button) => (
               <button
                 key={button.id}
                 className={`control-button control-button-${button.color}`}
@@ -479,7 +498,7 @@ function StudyTimer() {
         <div className="tips-card">
           <h2 className="tips-title">Study Tips</h2>
           <ul className="tips-list">
-            {studyTips.map(tip => (
+            {studyTips.map((tip) => (
               <li key={tip.id} className="tip-item">
                 <span className="tip-bullet">•</span>
                 <span className="tip-text">{tip.text}</span>
@@ -493,8 +512,18 @@ function StudyTimer() {
       {showSessionComplete && sessionData && (
         <div className="modal-overlay" onClick={handleSkipReflection}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close-button" onClick={handleSkipReflection}>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
+            <button
+              className="modal-close-button"
+              onClick={handleSkipReflection}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M15 5L5 15M5 5l10 10" />
               </svg>
             </button>
@@ -507,33 +536,41 @@ function StudyTimer() {
                 <div className="overview-fields">
                   <div className="overview-field">
                     <span className="field-label">Subject:</span>
-                    <span className="field-value">{sessionData.subjectName}</span>
+                    <span className="field-value">
+                      {sessionData.subjectName}
+                    </span>
                   </div>
                   <div className="overview-field">
                     <span className="field-label">Duration:</span>
-                    <span className="field-value">{formatDuration(sessionData.duration)}</span>
+                    <span className="field-value">
+                      {formatDuration(sessionData.duration)}
+                    </span>
                   </div>
                   <div className="overview-field">
                     <span className="field-label">Completed:</span>
-                    <span className="field-value">{sessionData.completedAt}</span>
+                    <span className="field-value">
+                      {sessionData.completedAt}
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Energy Level */}
               <div className="reflection-section">
-                <label className="reflection-question">How was your energy level?</label>
+                <label className="reflection-question">
+                  How was your energy level?
+                </label>
                 <div className="option-buttons">
                   {[
-                    { value: 'low', label: 'Low' },
-                    { value: 'fair', label: 'Fair' },
-                    { value: 'good', label: 'Good' },
-                    { value: 'great', label: 'Great' },
-                    { value: 'high', label: 'High' }
-                  ].map(option => (
+                    { value: "low", label: "Low" },
+                    { value: "fair", label: "Fair" },
+                    { value: "good", label: "Good" },
+                    { value: "great", label: "Great" },
+                    { value: "high", label: "High" },
+                  ].map((option) => (
                     <button
                       key={option.value}
-                      className={`option-button ${energyLevel === option.value ? 'selected' : ''}`}
+                      className={`option-button ${energyLevel === option.value ? "selected" : ""}`}
                       onClick={() => setEnergyLevel(option.value)}
                     >
                       {option.label}
@@ -544,18 +581,20 @@ function StudyTimer() {
 
               {/* Focus Level */}
               <div className="reflection-section">
-                <label className="reflection-question">How was your focus?</label>
+                <label className="reflection-question">
+                  How was your focus?
+                </label>
                 <div className="option-buttons">
                   {[
-                    { value: 'poor', label: 'Poor' },
-                    { value: 'fair', label: 'Fair' },
-                    { value: 'good', label: 'Good' },
-                    { value: 'great', label: 'Great' },
-                    { value: 'laser', label: 'Laser' }
-                  ].map(option => (
+                    { value: "poor", label: "Poor" },
+                    { value: "fair", label: "Fair" },
+                    { value: "good", label: "Good" },
+                    { value: "great", label: "Great" },
+                    { value: "laser", label: "Laser" },
+                  ].map((option) => (
                     <button
                       key={option.value}
-                      className={`option-button ${focusLevel === option.value ? 'selected' : ''}`}
+                      className={`option-button ${focusLevel === option.value ? "selected" : ""}`}
                       onClick={() => setFocusLevel(option.value)}
                     >
                       {option.label}
@@ -566,11 +605,15 @@ function StudyTimer() {
 
               {/* Reflection Text */}
               <div className="reflection-section">
-                <label htmlFor="reflection-text" className="reflection-question">
+                <label
+                  htmlFor="reflection-text"
+                  className="reflection-question"
+                >
                   Reflection (Optional)
                 </label>
                 <p className="reflection-help">
-                  Reflecting on your study sessions helps reinforce learning and improve future sessions
+                  Reflecting on your study sessions helps reinforce learning and
+                  improve future sessions
                 </p>
                 <textarea
                   id="reflection-text"

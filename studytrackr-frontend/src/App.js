@@ -31,7 +31,7 @@ function App() {
         <Route path="/profile" element={<PrivateRoute> <ProfilePage /> </PrivateRoute>} />
         <Route path="/timer" element={<PrivateRoute> <StudyTimer /> </PrivateRoute>} />
         <Route path="/dashboard" element={<PrivateRoute><TestPage /></PrivateRoute>} />
-        <Route path="/subjects" element={<PrivateRoute><TestPage /></PrivateRoute>} />
+        <Route path="/subjects" element={<PrivateRoute><SubjectsPage /></PrivateRoute>} />
         <Route path="/history" element={<PrivateRoute><SessionHistory /></PrivateRoute>} />
       </Routes>
     </BrowserRouter>
