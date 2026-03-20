@@ -18,6 +18,7 @@ function NavigationBar() {
         <span onClick={handleLogout} style={navbarStyles.navLink}>Logout</span>
         <Link to="/dashboard" style={navbarStyles.navLink}>Dashboard</Link>
         <Link to="/subjects" style={navbarStyles.navLink}>Subjects</Link>
+        <Link to="/schedule" style={navbarStyles.navLink}>Schedule</Link>
         <Link to="/timer" style={navbarStyles.navLink}>Timer</Link>
         <Link to="/profile" style={navbarStyles.navLink}>Profile</Link>
       </div>

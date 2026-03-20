@@ -64,7 +64,7 @@
     color: #555;
 }
 .date-picker-input {
-    width: 100%;
+    width: 92%;
     padding: 10px;
     font-size: 14px;
     border: 1px solid #ddd;
@@ -140,7 +140,99 @@
 .rbc-slot-selection {
     background-color: rgba(0,123,255,0.3);
 }
+.past-date {
+    background-color: #f5f5f5 !important;
+    cursor: not-allowed !important;
+    opacity: 0.5;
+}
 
+.past-slot {
+    background-color: #f5f5f5 !important;
+    cursor: not-allowed !important;
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.past-time-slot {
+    background-color: #f5f5f5 !important;
+    cursor: not-allowed !important;
+}
+
+.past-event {
+    opacity: 0.5;
+    cursor: not-allowed !important;
+}
+
+.rbc-day-bg.past-date {
+    background-color: #f5f5f5 !important;
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.rbc-time-slot.past-slot {
+    background-color: #f5f5f5 !important;
+    opacity: 0.5;
+    pointer-events: none;
+}
+.rbc-today {
+  background-color: #d0ebff !important;
+}
+
+/* Style for disabled slots in all views */
+.rbc-month-row .rbc-row-bg .rbc-day-bg.past-date {
+    background-color: #cecdcd !important;
+    cursor: not-allowed;
+}
+/* Ensure week view shows all 7 days */
+.rbc-time-view .rbc-time-header > .rbc-row:first-child {
+    display: flex !important;
+    width: 100% !important;
+}
+
+.rbc-time-header > .rbc-row:first-child .rbc-header {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+}
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    width: 500px;
+    height: 450px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.modal-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+.delete-btn {
+    background: red;
+    color: white;
+}
+
+.cancel-btn {
+    background: gray;
+    color: white;
+}
 /* Responsive design */
 @media (max-width: 900px) {
     .split-layout {

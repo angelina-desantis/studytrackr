@@ -6,7 +6,6 @@ import com.example.studytrackr.dto.RegisterDTO;
 import com.example.studytrackr.model.User;
 import com.example.studytrackr.repository.UserRepository;
 import com.example.studytrackr.security.JWTGenerator;
-import org.apache.coyote.Response;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -91,7 +90,6 @@ public class AuthController {
         if (registerDTO.getName() != null && registerDTO.getName().isBlank()) {
             return ResponseEntity.badRequest().body("Name cannot be empty.");
         }
-
 
         // Create the new user and save them
         User user = new User();

@@ -1,9 +1,7 @@
 package com.example.studytrackr.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+
 
 @Entity
 public class Subject {
@@ -14,6 +12,10 @@ public class Subject {
 
     private String name;
 
+    @ManyToOne
+    @JoinColumn(name = "userID")
+    private User user;
+
     public Subject() {}
 
     public Subject(String name) {
@@ -23,13 +25,20 @@ public class Subject {
     public Long getId() { 
     	return id; 
     }
-    
+
     public String getName() { 
     	return name; 
     }
-    
+
     public void setName(String name) { 
     	this.name = name; 
     }
-    
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+    }
 }
