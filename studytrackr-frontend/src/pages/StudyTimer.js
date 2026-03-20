@@ -518,11 +518,11 @@ function StudyTimer() {
               placeholder="Add notes about what you studied..."
               value={sessionNotes}
               onChange={(e) => setSessionNotes(e.target.value)}
-              maxLength={1000}
+              maxLength={2000}
               rows={4}
             />
             <div className="notes-counter">
-              {sessionNotes.length} / 1000 characters
+              {sessionNotes.length} / 2000 characters
             </div>
           </div>
         </div>
