@@ -66,7 +66,6 @@ function Schedule(){
         fetchSubjects();
     }, []);
 
-    // Fetch subjects from your backend
     const fetchSubjects = async () => {
         try {
             const response = await axios.get(`${API_URL}/subjects/get`, axiosConfig);
@@ -88,7 +87,7 @@ function Schedule(){
             
             // Convert StudySession objects to calendar events
             const formattedEvents = response.data.map(session => {
-                // Ensure we have valid date objects
+                // Ensure valid date objects
                 const startTime = session.dateTime?.startTime ? new Date(session.dateTime.startTime) : new Date();
                 const endTime = session.dateTime?.endTime ? new Date(session.dateTime.endTime) : null;
                 
@@ -162,7 +161,7 @@ function Schedule(){
             setLoading(false);
         }
     };
-    //Update an existing session
+
      const updateSession = async () => {
     if (!selectedSession || !startDate || !endDate) {
         setErrorMessage("Please select start and end time");
@@ -212,7 +211,6 @@ function Schedule(){
     }
 };
 
-    // Delete a session
     const deleteSession = async (sessionId) => {
         if (!sessionId) {
             setErrorMessage("Cannot delete: Session ID not found");
@@ -496,10 +494,7 @@ function Schedule(){
             alert(
                 `Session Details:\n` +
                 `Subject: ${event.title}\n` +
-                `Duration: ${Math.floor(event.activeDuration / 60)} minutes\n` +
-                `Energy Level: ${reflection.energyLevel || 'N/A'}/5\n` +
-                `Focus Level: ${reflection.focusLevel || 'N/A'}/5\n` +
-                `Notes: ${event.description || 'No notes'}`
+                `Duration: ${Math.floor(event.activeDuration / 60)} minutes\n` 
             );
         }
     }, []);
