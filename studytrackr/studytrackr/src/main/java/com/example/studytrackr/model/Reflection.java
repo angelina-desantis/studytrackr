@@ -1,5 +1,6 @@
 package com.example.studytrackr.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 @Embeddable
@@ -7,6 +8,8 @@ public class Reflection {
 
     private int energyLevel;
     private int focusLevel;
+
+    @Column(length = 2000)
     private String reflectionNotes;
 
     public int getEnergyLevel() {
