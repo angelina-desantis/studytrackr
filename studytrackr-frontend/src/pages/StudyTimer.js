@@ -7,39 +7,6 @@ function StudyTimer() {
   // react-router hook so we can redirect after saving a reflection
   const navigate = useNavigate();
 
-  // Backend connection code - commented out for now
-  // const [subjects, setSubjects] = useState([]);
-  // const [newSubject, setNewSubject] = useState("");
-
-  // // Load subjects from backend
-  // useEffect(() => {
-  //   fetchSubjects();
-  // }, []);
-
-  // const fetchSubjects = () => {
-  //   fetch("http://localhost:8080/subjects")
-  //     .then(response => response.json())
-  //     .then(data => setSubjects(data));
-  // };
-
-  // // Add subject to database
-  // const addSubject = () => {
-  //   if (!newSubject) return;
-
-  //   fetch("http://localhost:8080/subjects", {
-  //     method: "POST",
-  //     headers: {
-  //       "Content-Type": "application/json"
-  //     },
-  //     body: JSON.stringify({ name: newSubject })
-  //   })
-  //     .then(response => response.json())
-  //     .then(() => {
-  //       setNewSubject("");
-  //       fetchSubjects(); // refresh list after adding
-  //     });
-  // };
-
   // Timer state management
   const [timerState, setTimerState] = useState("idle"); // idle, running, or paused
   const [selectedSubjectId, setSelectedSubjectId] = useState(null); // set once we know the real subjects
@@ -52,7 +19,8 @@ function StudyTimer() {
   // Reflection form state
   const [energyLevel, setEnergyLevel] = useState(null);
   const [focusLevel, setFocusLevel] = useState(null);
-  const [reflection, setReflection] = useState("");
+  const [reflection, setReflection] = useState('');
+  const [endTime, setEndTime] = useState(null);
 
   // Use ref to store interval ID
   const intervalRef = useRef(null);
@@ -249,7 +217,8 @@ function StudyTimer() {
       (subj) => subj.id === selectedSubjectId,
     );
     const now = new Date();
-
+    setEndTime(now);
+    
     // Create session data
     const session = {
       subjectId: selectedSubjectId,
@@ -291,35 +260,91 @@ function StudyTimer() {
       reflection,
     });
 
-    // Reset everything
-    setTimerValue(0);
-    setSessionNotes("");
-    setEnergyLevel(null);
-    setFocusLevel(null);
-    setReflection("");
-    setShowSessionComplete(false);
-    setSessionData(null);
-  };
+    // Validation: require that a session exists and required fields are filled
+    if (!sessionId) {
+      alert('Unable to save: no active session found.');
+      return;
+    }
 
-  const handleSkipReflection = () => {
-    // Reset without saving reflection
-    setTimerValue(0);
-    setSessionNotes("");
-    setEnergyLevel(null);
-    setFocusLevel(null);
-    setReflection("");
-    setShowSessionComplete(false);
-    setSessionData(null);
+    if (!energyLevel || !focusLevel) {
+      // All fields except the free-text reflection are required
+      alert('Please select both your energy level and focus level before saving.');
+      return;
+    }
+
+    if (!sessionData) {
+      alert('Unable to save: missing session information.');
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        alert('You need to be logged in to save this reflection.');
+        return;
+      }
+
+      // Map the labels used in the UI to the 1–5 scale expected by the backend
+      const energyMap = { low: 1, fair: 2, good: 3, great: 4, high: 5 };
+      const focusMap = { poor: 1, fair: 2, good: 3, great: 4, laser: 5 };
+
+      const body = {
+        endTime: endTime.toISOString(),
+        activeDuration: sessionData.duration, // seconds of the session
+        sessionNotes: sessionNotes,
+        energyLevel: energyMap[energyLevel],
+        focusLevel: focusMap[focusLevel],
+        reflectionNotes: reflection || '', // optional free-text field
+      };
+
+      const response = await fetch(`http://localhost:8080/api/sessions/complete/${sessionId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        alert(text || 'Unable to save reflection.');
+        return;
+      }
+
+      // After a successful save we reset state and send the user back
+      // to the study session overview page.
+      setTimerValue(0);
+      setSessionNotes('');
+      setEnergyLevel(null);
+      setFocusLevel(null);
+      setReflection('');
+      setEndTime(null);
+      setShowSessionComplete(false);
+      setSessionData(null);
+      setSessionId(null);
+
+      // Navigate to your overview page (adjust the route if needed)
+      navigate('/dashboard');
+    } catch (err) {
+      console.error('Error saving reflection:', err);
+      alert('Error connecting to backend while saving reflection.');
+    }
   };
 
   // Format duration for display
   const formatDuration = (seconds) => {
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+
     if (hrs > 0) {
-      return `${hrs}hr ${mins}min`;
+      return `${hrs}h ${mins}m ${secs}s`;
+    } else if (mins > 0) {
+      return `${mins}m ${secs}s`;
+    } else {
+      return `${secs}s`;
     }
-    return `${mins}min`;
   };
 
   // Get control buttons based on timer state
@@ -485,11 +510,11 @@ function StudyTimer() {
               placeholder="Add notes about what you studied..."
               value={sessionNotes}
               onChange={(e) => setSessionNotes(e.target.value)}
-              maxLength={1000}
+              maxLength={2000}
               rows={4}
             />
             <div className="notes-counter">
-              {sessionNotes.length} / 1000 characters
+              {sessionNotes.length} / 2000 characters
             </div>
           </div>
         </div>
@@ -510,23 +535,8 @@ function StudyTimer() {
 
       {/* Session Complete / Reflection Modal Popup */}
       {showSessionComplete && sessionData && (
-        <div className="modal-overlay" onClick={handleSkipReflection}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <button
-              className="modal-close-button"
-              onClick={handleSkipReflection}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M15 5L5 15M5 5l10 10" />
-              </svg>
-            </button>
+        <div className="modal-overlay">
+          <div className="modal-content">
             <div className="session-complete-card">
               <h2 className="session-complete-title">Session Complete!</h2>
 
