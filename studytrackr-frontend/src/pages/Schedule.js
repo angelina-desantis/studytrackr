@@ -486,36 +486,38 @@ function Schedule(){
     };
 
     const handleSelectSlot = useCallback(({ start, end }) => {
-        if (!start || !end) return;
-        
-        if (isPastDate(start)) {
-            alert("Cannot select past dates or times!");
-            return;
-        }
-        
-        // Check if user has any subjects
-        if (subjects.length === 0) {
-            alert("Please create a subject first before starting a session!");
-            return;
-        }
-        
-        setStartDate(start);
-        setEndDate(end);
-        setIsCompleting(false);
-        setSelectedSession(null);
-        setSelectedSubjectId(null);
+    if (!start || !end) return;
+    
+    if (isPastDate(start)) {
+        alert("Cannot select past dates or times!");
+        return;
+    }
+    
+    // Check if user has any subjects
+    if (subjects.length === 0) {
+        alert("Please create a subject first before starting a session!");
+        return;
+    }
+    
+    // Set the start and end dates from the drag selection
+    setStartDate(start);
+    setEndDate(end);
+    setIsCompleting(false);
+    setSelectedSession(null);
+    setSelectedSubjectId(null);
 
-        setPreviewSession({
-            id: "preview",
-            title: "",
-            start,
-            end,
-            isCompleted: false
-        });
-        
-        // Scroll to the form
-        document.querySelector('.event-creator-section')?.scrollIntoView({ behavior: 'smooth' });
-    }, [subjects.length]);
+    // Create preview session to show on calendar
+    setPreviewSession({
+        id: "preview",
+        title: "New Session",
+        start: start,
+        end: end,
+        isCompleted: false
+    });
+    
+    // Scroll to the form
+    document.querySelector('.event-creator-section')?.scrollIntoView({ behavior: 'smooth' });
+}, [subjects.length, isPastDate]);
 
     const handleSelectEvent = useCallback((event) => {
         if (!event || !event.start) return;
@@ -702,7 +704,7 @@ function Schedule(){
                                 startAccessor="start"
                                 endAccessor="end"
                                 style={{ height: 500 }}
-                                selectable
+                                selectable={!isPastDate(new Date())} 
                                 onSelectSlot={handleSelectSlot}
                                 onSelectEvent={handleSelectEvent}
                                 eventPropGetter={eventStyleGetter}
@@ -713,15 +715,15 @@ function Schedule(){
                                     event: EventComponent,
                                 }}
                                 views={["month", "week", "day", "agenda"]}
-                                defaultView="month"
-                                min={new Date()}
-                                step={15}
-                                timeslots={4}
+                                defaultView="week" 
+                                step={30} 
+                                timeslots={2} 
                                 date={currentDate}
                                 onNavigate={setCurrentDate}
                                 view={view}
                                 onView={handleViewChange}
-                            />
+                                selectRange={true} 
+/>
                         </div>
                     </div>
                 </div>
