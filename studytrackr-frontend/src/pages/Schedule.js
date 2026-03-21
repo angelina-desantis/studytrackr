@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Calendar , dateFnsLocalizer } from 'react-big-calendar';
+import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import DatePicker from 'react-datepicker'
 import NavigationBar from "../components/NavigationBar";
 import { format, parse, startOfWeek, getDay, isBefore, startOfDay, isSameDay, isWithinInterval } from "date-fns";
@@ -7,9 +7,35 @@ import enUS from "date-fns/locale/en-US";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import "react-datepicker/dist/react-datepicker.css";
 import './styles/Schedule.css';
-import axios from 'axios';
 
 const API_URL = 'http://localhost:8080/api';
+
+const fetchWithAuth = async (url, options = {}) => {
+    const token = localStorage.getItem('token');
+    
+    const defaultHeaders = {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...options.headers
+    };
+
+    const response = await fetch(url, {
+        ...options,
+        headers: defaultHeaders
+    });
+
+    if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(errorData || `HTTP error! status: ${response.status}`);
+    }
+
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+        return await response.json();
+    }
+    
+    return null;
+};
 
 const locales = {
     "en-US": enUS,
@@ -51,15 +77,6 @@ function Schedule(){
     const [showModal, setShowModal] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
     const isSelecting = previewSession !== null;
-    
-    const getToken = () => localStorage.getItem('token');
-
-    const axiosConfig = {
-        headers: {
-            'Authorization': `Bearer ${getToken()}`,
-            'Content-Type': `application/json`
-        }
-    };
 
     useEffect(() => {
         fetchSessions();
@@ -89,13 +106,14 @@ function Schedule(){
 
     const fetchSubjects = async () => {
         try {
-            const response = await axios.get(`${API_URL}/subjects/get`, axiosConfig);
-            console.log("Fetched subjects:", response.data);
+            const data = await fetchWithAuth(`${API_URL}/subjects/get`);
+            console.log("Fetched subjects:", data);
             // Filter out deleted subjects
-            const activeSubjects = response.data.filter(s => !s.deleted);
+            const activeSubjects = data.filter(s => !s.deleted);
             setSubjects(activeSubjects);
         } catch (error) {
             console.error("Error fetching subjects:", error);
+            setErrorMessage("Failed to load subjects. Please try again.");
         }
     };
 
@@ -103,11 +121,11 @@ function Schedule(){
     const fetchSessions = async () => {
         setLoading(true);
         try {
-            const response = await axios.get(`${API_URL}/sessions/get`, axiosConfig);
-            console.log("Fetched sessions:", response.data);
+            const data = await fetchWithAuth(`${API_URL}/sessions/get`);
+            console.log("Fetched sessions:", data);
             
             // Convert StudySession objects to calendar events
-            const formattedEvents = response.data.map(session => {
+            const formattedEvents = data.map(session => {
                 // Ensure valid date objects
                 const startTime = session.dateTime?.startTime ? new Date(session.dateTime.startTime) : new Date();
                 const endTime = session.dateTime?.endTime ? new Date(session.dateTime.endTime) : null;
@@ -158,18 +176,18 @@ function Schedule(){
 
             console.log("Starting session with DTO:", startDTO);
 
-            const response = await axios.post(
-                `${API_URL}/sessions/create`,
-                startDTO,
-                axiosConfig
-            );
+            const data = await fetchWithAuth(`${API_URL}/sessions/create`, {
+                method: 'POST',
+                body: JSON.stringify(startDTO)
+            });
 
-            console.log("Session started successfully:", response.data);
+            console.log("Session started successfully:", data);
             
             // Reset form
             setSelectedSubjectId(null);
             setSelectedSubject(null);
             setStartDate(null);
+            setEndDate(null);
             setPreviewSession(null); // Clear preview
             
             // Refresh sessions
@@ -177,66 +195,65 @@ function Schedule(){
             setErrorMessage("");
         } catch (error) {
             console.error("Error starting session:", error);
-            setErrorMessage(error.response?.data || "Failed to start session");
+            setErrorMessage(error.message || "Failed to start session");
         } finally {
             setLoading(false);
         }
     };
 
-     const updateSession = async () => {
-    if (!selectedSession || !startDate || !endDate) {
-        setErrorMessage("Please select start and end time");
-        return;
-    }
+    const updateSession = async () => {
+        if (!selectedSession || !startDate || !endDate) {
+            setErrorMessage("Please select start and end time");
+            return;
+        }
 
-    // check that dates are valid
-    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-        setErrorMessage("Invalid date values");
-        return;
-    }
+        // check that dates are valid
+        if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+            setErrorMessage("Invalid date values");
+            return;
+        }
 
-    const now = new Date();
+        const now = new Date();
 
-    if (startDate < now) {
-        setErrorMessage("Start time cannot be in the past");
-        return;
-    }
+        if (startDate < now) {
+            setErrorMessage("Start time cannot be in the past");
+            return;
+        }
 
-    if (endDate <= startDate) {
-        setErrorMessage("End time must be after start time");
-        return;
-    }
+        if (endDate <= startDate) {
+            setErrorMessage("End time must be after start time");
+            return;
+        }
 
-    setLoading(true);
+        setLoading(true);
 
-    try {
-        const updateDTO = {
-            startTime: startDate.toISOString(),
-            endTime: endDate.toISOString(),
-            sessionNotes: sessionNotes || ""
-        };
+        try {
+            const updateDTO = {
+                startTime: startDate.toISOString(),
+                endTime: endDate.toISOString(),
+                sessionNotes: sessionNotes || ""
+            };
 
-        console.log("Updating session with DTO:", updateDTO);
+            console.log("Updating session with DTO:", updateDTO);
 
-        const response = await axios.patch(
-            `${API_URL}/sessions/update/${selectedSession.id}`,
-            updateDTO,
-            axiosConfig
-        );
+            const data = await fetchWithAuth(`${API_URL}/sessions/update/${selectedSession.id}`, {
+                method: 'PATCH',
+                body: JSON.stringify(updateDTO)
+            });
 
-        console.log("Session updated:", response.data);
+            console.log("Session updated:", data);
 
-        await fetchSessions();
-        closeModal();
-        setErrorMessage("");
+            await fetchSessions();
+            closeModal();
+            setErrorMessage("");
 
-    } catch (error) {
-        console.error("Error updating session:", error);
-        setErrorMessage(error.response?.data || "Failed to update session");
-    } finally {
-        setLoading(false);
-    }
-};
+        } catch (error) {
+            console.error("Error updating session:", error);
+            setErrorMessage(error.message || "Failed to update session");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const deleteSession = async (sessionId) => {
         if (!sessionId) {
@@ -248,12 +265,14 @@ function Schedule(){
         
         try {
             console.log("Deleting session with ID:", sessionId);
-            await axios.delete(`${API_URL}/sessions/delete/${sessionId}`, axiosConfig);
+            await fetchWithAuth(`${API_URL}/sessions/delete/${sessionId}`, {
+                method: 'DELETE'
+            });
             await fetchSessions();
             closeModal();
         } catch (error) {
             console.error("Delete error:", error);
-            setErrorMessage(error.response?.data || "Failed to delete session");
+            setErrorMessage(error.message || "Failed to delete session");
         }
     };
 
@@ -408,6 +427,7 @@ function Schedule(){
         setReflectionNotes("");
         setEnergyLevel(3);
         setFocusLevel(3);
+        setStartDate(null);
         setEndDate(null);
         setErrorMessage("");
         setIsCompleting(false);
@@ -498,33 +518,33 @@ function Schedule(){
     }, [subjects.length]);
 
     const handleSelectEvent = useCallback((event) => {
-    if (!event || !event.start) return;
-    
-    if (isPastDate(event.start)) {
-        alert("Cannot modify past sessions!");
-        return;
-    }
-    
-    console.log("Selected session event:", event);
-    setPreviewSession(null);
-    setSelectedSession(event);
-    
-    // If session is not completed, open completion modal
-    if (!event.isCompleted) {
-        setIsCompleting(true);
-        // Use the original session times if available, otherwise use the event times
-        const originalStart = event.originalSession?.dateTime?.startTime 
-            ? new Date(event.originalSession.dateTime.startTime) 
-            : new Date(event.start);
-        const originalEnd = event.originalSession?.dateTime?.endTime 
-            ? new Date(event.originalSession.dateTime.endTime) 
-            : null;
+        if (!event || !event.start) return;
         
-        setStartDate(originalStart);
-        setEndDate(originalEnd);
-        setShowModal(true);
-    }
-}, []);
+        if (isPastDate(event.start)) {
+            alert("Cannot modify past sessions!");
+            return;
+        }
+        
+        console.log("Selected session event:", event);
+        setPreviewSession(null);
+        setSelectedSession(event);
+        
+        // If session is not completed, open completion modal
+        if (!event.isCompleted) {
+            setIsCompleting(true);
+            // Use the original session times if available, otherwise use the event times
+            const originalStart = event.originalSession?.dateTime?.startTime 
+                ? new Date(event.originalSession.dateTime.startTime) 
+                : new Date(event.start);
+            const originalEnd = event.originalSession?.dateTime?.endTime 
+                ? new Date(event.originalSession.dateTime.endTime) 
+                : null;
+            
+            setStartDate(originalStart);
+            setEndDate(originalEnd);
+            setShowModal(true);
+        }
+    }, []);
 
     const eventStyleGetter = (event) => {
         if (!event || !event.start) return { style: {} };
@@ -708,65 +728,65 @@ function Schedule(){
             </div>
 
             {/* Modal for editing sessions */}
-{showModal && isCompleting && selectedSession && (
-    <div className="modal-overlay">
-        <div className="modal-content">
-            <h2>Edit Study Session: {selectedSession.title}</h2>
+            {showModal && isCompleting && selectedSession && (
+                <div className="modal-overlay">
+                    <div className="modal-content">
+                        <h2>Edit Study Session: {selectedSession.title}</h2>
 
-            <div className="date-picker-group">
-                <label>Start Time</label>
-                <DatePicker
-                    selected={startDate}
-                    onChange={(date) => {
-                        setStartDate(date);
-                        if (!endDate || date >= endDate) {
-                            const newEnd = new Date(date);
-                            newEnd.setHours(newEnd.getHours() + 1);
-                            setEndDate(newEnd);
-                        }
-                    }}
-                    showTimeSelect
-                    timeFormat="HH:mm"
-                    timeIntervals={15}
-                    dateFormat="MMMM d, yyyy h:mm aa"
-                    minDate={new Date()}
-                    filterTime={(time) => {
-                        const now = new Date();
-                        if (time.toDateString() === now.toDateString()){
-                            return time > now;
-                        }
-                        return true;
-                    }}
-                    className="date-picker-input"
-                    disabled={loading}
-                />
-            </div>
-            
-            {/* End Date */}
-            <div className="date-picker-group">
-                <label>End Time</label>
-                <DatePicker
-                    selected={endDate}
-                    onChange={(date) => setEndDate(date)}
-                    showTimeSelect
-                    timeFormat="HH:mm"
-                    timeIntervals={15}
-                    dateFormat="MMMM d, yyyy h:mm aa"
-                    placeholderText="Select end time"
-                    minDate={startDate || new Date()}
-                    filterTime={(time) => {
-                        const now = new Date();
-                        if (startDate && time.toDateString() === startDate.toDateString()){
-                            return time > startDate;
-                        }
-                        if (time.toDateString() === now.toDateString()){
-                            return time > now;
-                        }
-                        return true;
-                    }}
-                    className="date-picker-input"
-                />
-            </div>                     
+                        <div className="date-picker-group">
+                            <label>Start Time</label>
+                            <DatePicker
+                                selected={startDate}
+                                onChange={(date) => {
+                                    setStartDate(date);
+                                    if (!endDate || date >= endDate) {
+                                        const newEnd = new Date(date);
+                                        newEnd.setHours(newEnd.getHours() + 1);
+                                        setEndDate(newEnd);
+                                    }
+                                }}
+                                showTimeSelect
+                                timeFormat="HH:mm"
+                                timeIntervals={15}
+                                dateFormat="MMMM d, yyyy h:mm aa"
+                                minDate={new Date()}
+                                filterTime={(time) => {
+                                    const now = new Date();
+                                    if (time.toDateString() === now.toDateString()){
+                                        return time > now;
+                                    }
+                                    return true;
+                                }}
+                                className="date-picker-input"
+                                disabled={loading}
+                            />
+                        </div>
+                        
+                        {/* End Date */}
+                        <div className="date-picker-group">
+                            <label>End Time</label>
+                            <DatePicker
+                                selected={endDate}
+                                onChange={(date) => setEndDate(date)}
+                                showTimeSelect
+                                timeFormat="HH:mm"
+                                timeIntervals={15}
+                                dateFormat="MMMM d, yyyy h:mm aa"
+                                placeholderText="Select end time"
+                                minDate={startDate || new Date()}
+                                filterTime={(time) => {
+                                    const now = new Date();
+                                    if (startDate && time.toDateString() === startDate.toDateString()){
+                                        return time > startDate;
+                                    }
+                                    if (time.toDateString() === now.toDateString()){
+                                        return time > now;
+                                    }
+                                    return true;
+                                }}
+                                className="date-picker-input"
+                            />
+                        </div>                     
 
                         <div className="modal-buttons">
                             <button
