@@ -66,6 +66,27 @@ function Schedule(){
         fetchSubjects();
     }, []);
 
+    useEffect(() => {
+    if (selectedSession && showModal && isCompleting) {
+        // Use the original session times if available
+        if (selectedSession.originalSession?.dateTime) {
+            const start = selectedSession.originalSession.dateTime.startTime 
+                ? new Date(selectedSession.originalSession.dateTime.startTime) 
+                : null;
+            const end = selectedSession.originalSession.dateTime.endTime 
+                ? new Date(selectedSession.originalSession.dateTime.endTime) 
+                : null;
+            
+            if (start) setStartDate(start);
+            if (end) setEndDate(end);
+        } else {
+            // Fallback to the event start/end times
+            if (selectedSession.start) setStartDate(new Date(selectedSession.start));
+            if (selectedSession.end) setEndDate(new Date(selectedSession.end));
+        }
+    }
+}, [selectedSession, showModal, isCompleting]);
+
     const fetchSubjects = async () => {
         try {
             const response = await axios.get(`${API_URL}/subjects/get`, axiosConfig);
@@ -165,6 +186,12 @@ function Schedule(){
      const updateSession = async () => {
     if (!selectedSession || !startDate || !endDate) {
         setErrorMessage("Please select start and end time");
+        return;
+    }
+
+    // check that dates are valid
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+        setErrorMessage("Invalid date values");
         return;
     }
 
@@ -471,33 +498,33 @@ function Schedule(){
     }, [subjects.length]);
 
     const handleSelectEvent = useCallback((event) => {
-        if (!event || !event.start) return;
+    if (!event || !event.start) return;
+    
+    if (isPastDate(event.start)) {
+        alert("Cannot modify past sessions!");
+        return;
+    }
+    
+    console.log("Selected session event:", event);
+    setPreviewSession(null);
+    setSelectedSession(event);
+    
+    // If session is not completed, open completion modal
+    if (!event.isCompleted) {
+        setIsCompleting(true);
+        // Use the original session times if available, otherwise use the event times
+        const originalStart = event.originalSession?.dateTime?.startTime 
+            ? new Date(event.originalSession.dateTime.startTime) 
+            : new Date(event.start);
+        const originalEnd = event.originalSession?.dateTime?.endTime 
+            ? new Date(event.originalSession.dateTime.endTime) 
+            : null;
         
-        if (isPastDate(event.start)) {
-            alert("Cannot modify past sessions!");
-            return;
-        }
-        
-        console.log("Selected session event:", event);
-        setPreviewSession(null);
-        setSelectedSession(event);
-        
-        // If session is not completed, open completion modal
-        if (!event.isCompleted) {
-            setIsCompleting(true);
-            setStartDate(new Date(event.start));
-            setEndDate(new Date()); // Default to now
-            setShowModal(true);
-        } else {
-            // Show completed session details
-            const reflection = event.reflection || {};
-            alert(
-                `Session Details:\n` +
-                `Subject: ${event.title}\n` +
-                `Duration: ${Math.floor(event.activeDuration / 60)} minutes\n` 
-            );
-        }
-    }, []);
+        setStartDate(originalStart);
+        setEndDate(originalEnd);
+        setShowModal(true);
+    }
+}, []);
 
     const eventStyleGetter = (event) => {
         if (!event || !event.start) return { style: {} };
@@ -681,65 +708,65 @@ function Schedule(){
             </div>
 
             {/* Modal for editing sessions */}
-            {showModal && isCompleting && selectedSession && (
-                <div className="modal-overlay">
-                    <div className="modal-content">
-                        <h2>Edit Study Session: {selectedSession.title}</h2>
+{showModal && isCompleting && selectedSession && (
+    <div className="modal-overlay">
+        <div className="modal-content">
+            <h2>Edit Study Session: {selectedSession.title}</h2>
 
-                        <div className="date-picker-group">
-                            <label>Start Time</label>
-                            <DatePicker
-                                selected={startDate}
-                                onChange={(date) => {
-                                    setStartDate(date);
-                                    if (!endDate || date >= endDate) {
-                                        const newEnd = new Date(date);
-                                        newEnd.setHours(newEnd.getHours() + 1);
-                                        setEndDate(newEnd);
-                                        }
-                                    }}
-                                showTimeSelect
-                                timeFormat="HH:mm"
-                                timeIntervals={15}
-                                dateFormat="MMMM d, yyyy h:mm aa"
-                                minDate={new Date()}
-                                filterTime={(time) => {
-                                    const now = new Date();
-                                    if (time.toDateString() === now.toDateString()){
-                                        return time > now;
-                                    }
-                                        return true;
-                                    }}
-                                className="date-picker-input"
-                                disabled={loading}
-                            />
-                        </div>
-                        {/* End Date */}
-                                    <div className="date-picker-group">
-                                        <label>End Time</label>
-                                        <DatePicker
-                                            selected={endDate}
-                                            onChange={(date) => setEndDate(date)}
-                                            showTimeSelect
-                                            timeFormat="HH:mm"
-                                            timeIntervals={15}
-                                            dateFormat="MMMM d, yyyy h:mm aa"
-                                            placeholderText="Select end time"
-                                            minDate={startDate || new Date()}
-                                            filterTime={(time) =>{
-                                            const now = new Date();
-                                            if (startDate && time.toDateString() === startDate.toDateString()){
-                                                return time > startDate;
-                                            }
-                                            if (time.toDateString() === now.toDateString()){
-                                                return time > now;
-                                            }
-                                            
-                                            return true;
-                                        }}
-                                            className="date-picker-input"
-                                        />
-                                    </div>                     
+            <div className="date-picker-group">
+                <label>Start Time</label>
+                <DatePicker
+                    selected={startDate}
+                    onChange={(date) => {
+                        setStartDate(date);
+                        if (!endDate || date >= endDate) {
+                            const newEnd = new Date(date);
+                            newEnd.setHours(newEnd.getHours() + 1);
+                            setEndDate(newEnd);
+                        }
+                    }}
+                    showTimeSelect
+                    timeFormat="HH:mm"
+                    timeIntervals={15}
+                    dateFormat="MMMM d, yyyy h:mm aa"
+                    minDate={new Date()}
+                    filterTime={(time) => {
+                        const now = new Date();
+                        if (time.toDateString() === now.toDateString()){
+                            return time > now;
+                        }
+                        return true;
+                    }}
+                    className="date-picker-input"
+                    disabled={loading}
+                />
+            </div>
+            
+            {/* End Date */}
+            <div className="date-picker-group">
+                <label>End Time</label>
+                <DatePicker
+                    selected={endDate}
+                    onChange={(date) => setEndDate(date)}
+                    showTimeSelect
+                    timeFormat="HH:mm"
+                    timeIntervals={15}
+                    dateFormat="MMMM d, yyyy h:mm aa"
+                    placeholderText="Select end time"
+                    minDate={startDate || new Date()}
+                    filterTime={(time) => {
+                        const now = new Date();
+                        if (startDate && time.toDateString() === startDate.toDateString()){
+                            return time > startDate;
+                        }
+                        if (time.toDateString() === now.toDateString()){
+                            return time > now;
+                        }
+                        return true;
+                    }}
+                    className="date-picker-input"
+                />
+            </div>                     
 
                         <div className="modal-buttons">
                             <button
