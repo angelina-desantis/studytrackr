@@ -54,7 +54,7 @@ public class SessionController {
         for (StudySession session : studySessions) {
             SessionResponseDTO response = new SessionResponseDTO(
                     session.getId(), session.getSubjectName(), session.getActiveDuration(),
-                    session.getDateTime(), session.getReflection(), session.getSessionNotes()
+                    session.getDateTime(), session.getReflection(), session.getSessionNotes(), session.isCompleted()
             );
 
             responseList.add(response);
@@ -106,6 +106,10 @@ public class SessionController {
             return ResponseEntity.badRequest()
                     .body("Cannot start a study session with empty start time and subject.");
         }
+        if (!startDTO.getEndTime().isAfter(startDTO.getStartTime())){
+        	return ResponseEntity.badRequest()
+        			.body("End time must be after start time.");
+        }
 
         // If non-null, check that the subject passed in the DTO exists
         Subject subject = subjectRepository.findById(startDTO.getSubjectID()).orElse(null);
@@ -123,11 +127,14 @@ public class SessionController {
         // Otherwise, create the study session
         Time time = new Time();
         time.setStartTime(startDTO.getStartTime());
+        time.setEndTime(startDTO.getEndTime());
 
         StudySession newSession = new StudySession();
         newSession.setSubjectName(subject.getName());
         newSession.setDateTime(time);
         newSession.setUser(user);
+        
+        newSession.setCompleted(false);
 
         sessionRepository.save(newSession);
 
@@ -190,6 +197,8 @@ public class SessionController {
         session.setActiveDuration(
                 updateDTO.getEndTime().getEpochSecond() - updateDTO.getStartTime().getEpochSecond()
         );
+        
+        session.setCompleted(true);
 
         sessionRepository.save(session);
 
@@ -200,7 +209,8 @@ public class SessionController {
                 session.getActiveDuration(),
                 session.getDateTime(),
                 session.getReflection(),
-                session.getSessionNotes()
+                session.getSessionNotes(),
+                session.isCompleted()
         );
 
         return ResponseEntity.ok(response);

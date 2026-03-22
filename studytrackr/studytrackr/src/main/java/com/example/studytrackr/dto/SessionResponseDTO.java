@@ -11,6 +11,7 @@ public class SessionResponseDTO {
     private Time dateTime;
     private Reflection reflection;
     private String sessionNotes;
+    private boolean completed;
 
     public SessionResponseDTO(Long id, String subjectName, Time dateTime) {
         this.id = id;
@@ -18,13 +19,14 @@ public class SessionResponseDTO {
         this.dateTime = dateTime;
     }
 
-    public SessionResponseDTO(Long id, String subjectName, long activeDuration, Time dateTime, Reflection reflection, String sessionNotes) {
+    public SessionResponseDTO(Long id, String subjectName, long activeDuration, Time dateTime, Reflection reflection, String sessionNotes,  boolean completed) {
         this.id = id;
         this.subjectName = subjectName;
         this.activeDuration = activeDuration;
         this.dateTime = dateTime;
         this.reflection = reflection;
         this.sessionNotes = sessionNotes;
+        this.completed = completed;
     }
 
     public Long getId() {
@@ -73,5 +75,13 @@ public class SessionResponseDTO {
 
     public void setSessionNotes(String sessionNotes) {
         this.sessionNotes = sessionNotes;
+    }
+    
+    public boolean isCompleted() {
+    	return completed;
+    }
+    
+    public void setCompleted(boolean completed) {
+    	this.completed = completed;
     }
 }

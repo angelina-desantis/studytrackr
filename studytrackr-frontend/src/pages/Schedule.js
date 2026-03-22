@@ -131,11 +131,9 @@ function Schedule(){
                 const endTime = session.dateTime?.endTime ? new Date(session.dateTime.endTime) : null;
                 
                 // Check if session is completed (has end time)
-                const isCompleted = endTime !== null;
-                
+                const isCompleted = session.completed === true;                
                 // For incomplete sessions, set end time to start time + 1 hour for display
-                const displayEndTime = endTime || new Date(startTime.getTime() + 60 * 60 * 1000);
-                
+                const displayEndTime = endTime || new Date(startTime.getTime() + 60 * 60 * 1000);                
                 return {
                     id: session.id,
                     title: session.subjectName || "Untitled",
@@ -171,7 +169,8 @@ function Schedule(){
         try {
             const startDTO = {
                 subjectID: parseInt(selectedSubjectId), // Ensure it's a number
-                startTime: startDate.toISOString()
+                startTime: startDate.toISOString(),
+                endTime: endDate ? endDate.toISOString() : startDate.toISOString(), 
             };
 
             console.log("Starting session with DTO:", startDTO);
@@ -498,10 +497,17 @@ function Schedule(){
         alert("Please create a subject first before starting a session!");
         return;
     }
+
+    let finalEnd = end;
+
+    if (start.getTime() === end.getTime()){
+        finalEnd = new Date(start);
+        finalEnd.setHours(finalEnd.getHours() + 1);
+    }
     
     // Set the start and end dates from the drag selection
     setStartDate(start);
-    setEndDate(end);
+    setEndDate(finalEnd);
     setIsCompleting(false);
     setSelectedSession(null);
     setSelectedSubjectId(null);
@@ -511,7 +517,7 @@ function Schedule(){
         id: "preview",
         title: "New Session",
         start: start,
-        end: end,
+        end: finalEnd,
         isCompleted: false
     });
     
@@ -627,11 +633,6 @@ function Schedule(){
                                             selected={startDate}
                                             onChange={(date) => {
                                                 setStartDate(date);
-                                                if (!endDate || date >= endDate) {
-                                                    const newEnd = new Date(date);
-                                                    newEnd.setHours(newEnd.getHours() + 1);
-                                                    setEndDate(date);
-                                                }
                                             }}
                                             showTimeSelect
                                             timeFormat="HH:mm"
@@ -741,11 +742,6 @@ function Schedule(){
                                 selected={startDate}
                                 onChange={(date) => {
                                     setStartDate(date);
-                                    if (!endDate || date >= endDate) {
-                                        const newEnd = new Date(date);
-                                        newEnd.setHours(newEnd.getHours() + 1);
-                                        setEndDate(newEnd);
-                                    }
                                 }}
                                 showTimeSelect
                                 timeFormat="HH:mm"
