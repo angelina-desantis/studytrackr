@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import DatePicker from 'react-datepicker'
 import NavigationBar from "../components/NavigationBar";
-import { format, parse, startOfWeek, getDay, isBefore, startOfDay, isSameDay, isWithinInterval } from "date-fns";
+import { format, parse, startOfWeek, getDay, isBefore, startOfDay, isSameDay} from "date-fns";
 import enUS from "date-fns/locale/en-US";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import "react-datepicker/dist/react-datepicker.css";
@@ -55,7 +55,6 @@ function Schedule(){
     const [subjects, setSubjects] = useState([]);
     const [selectedSubjectId, setSelectedSubjectId] = useState(null);
     const [events, setEvents] = useState([]);
-    const [previewEvent, setPreviewEvent] = useState(null);
     const [selectedEvent, setSelectedEvent] = useState(null);
     const [startDate, setStartDate] = useState(null);  
     const [endDate, setEndDate] = useState(null);  
@@ -63,7 +62,11 @@ function Schedule(){
     const [errorMessage, setErrorMessage] = useState("");
     const [showModal, setShowModal] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
-    const isSelecting = previewEvent !== null;
+
+    const [modalStartDate, setModalStartDate] = useState(null);
+    const [modalEndDate, setModalEndDate] = useState(null);
+    const [modalSubjectId, setModalSubjectId] = useState(null);
+
 
     useEffect(() => {
         fetchEvents();
@@ -133,7 +136,7 @@ function Schedule(){
 
     // Create new event
     const createEvent = async () => {
-        if (!selectedSubjectId || !startDate || !endDate) {
+        if (!selectedSubjectId || !startDate || !endDate || !isSameDay(startDate, endDate)) {
             setErrorMessage("Please select a subject and valid start/end times");
             return;
         }
@@ -159,7 +162,6 @@ function Schedule(){
             setSelectedSubjectId(null);
             setStartDate(null);
             setEndDate(null);
-            setPreviewEvent(null);
 
             // Refresh events
             await fetchEvents();
@@ -175,17 +177,17 @@ function Schedule(){
 
     // Update event
     const updateEvent = async () => {
-        if (!selectedEvent || !startDate || !endDate) {
+        if (!selectedEvent || !modalStartDate || !modalEndDate) {
             setErrorMessage("Please select start and end time");
             return;
         }
 
-        if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+        if (isNaN(modalStartDate.getTime()) || isNaN(modalEndDate.getTime())) {
             setErrorMessage("Invalid date values");
             return;
         }
 
-        if (endDate <= startDate) {
+        if (modalEndDate <= modalStartDate) {
             setErrorMessage("End time must be after start time");
             return;
         }
@@ -193,17 +195,17 @@ function Schedule(){
         setLoading(true);
 
         try {
-            const updateDTO = {
-                subjectId: selectedEvent.raw.subjectId,  // keep same subject
-                startTime: startDate.toISOString(),
-                endTime: endDate.toISOString()
+            const requestDTO = {
+                subjectId: modalSubjectId,  // keep same subject
+                startTime: modalStartDate.toISOString(),
+                endTime: modalEndDate.toISOString()
             };
 
-            console.log("Updating event with DTO:", updateDTO);
+            console.log("Updating event with DTO:", requestDTO);
 
             const data = await fetchWithAuth(`${API_URL}/events/update/${selectedEvent.id}`, {
                 method: 'PUT',
-                body: JSON.stringify(updateDTO)
+                body: JSON.stringify(requestDTO)
             });
 
             console.log("Event updated:", data);
@@ -247,109 +249,6 @@ function Schedule(){
         const today = startOfDay(new Date());
         return isBefore(date, today) && !isSameDay(date, today);
     };
-
-    const isWithinSelectedRange = useCallback((date) => {
-        if (!startDate || !endDate || !date) {
-            return false;
-        }
-        return isWithinInterval(date, { start: startDate, end: endDate });
-    }, [startDate, endDate]);
-
-    const dayPropGetter = useCallback((date) => {
-        if (!date || isSelecting) return {};
-        const isPast = isPastDate(date);
-        const isSelected = isWithinSelectedRange(date);
-        
-        let className = 'rbc-day-bg';
-        let style = {};
-        
-        if (isPast) {
-            className += ' past-date';
-            style = {
-                backgroundColor: '#f5f5f5',
-                opacity: 0.5,
-                cursor: 'not-allowed',
-            };
-        } else if (isSelected) {
-            className += ' selected-date';
-            style = {
-                backgroundColor: '#cce5ff',
-                border: '2px solid #007bff',
-            };
-        } else {
-            className += ' future-date';
-            style = {
-                backgroundColor: '#ffffff',
-            };
-        }
-        
-        return { className, style };
-    }, [isSelecting, isWithinSelectedRange]);
-
-    const slotPropGetter = useCallback((date) => {
-        if (!date || isSelecting) return {};
-        const isPast = isPastDate(date);
-        const isSelected = isWithinSelectedRange(date);
-        
-        let className = '';
-        let style = {};
-        
-        if (isPast) {
-            className = 'past-slot';
-            style = {
-                backgroundColor: '#f5f5f5',
-                opacity: 0.5,
-                cursor: 'not-allowed',
-            };
-        } else if (isSelected) {
-            className = 'selected-slot';
-            style = {
-                backgroundColor: '#cce5ff',
-                border: '1px solid #007bff',
-            };
-        } else {
-            className = 'future-slot';
-            style = {
-                backgroundColor: '#ffffff',
-            };
-        }
-        
-        return { className, style };
-    }, [isSelecting, isWithinSelectedRange]);
-
-    const TimeSlotWrapper = useCallback(({ children, value }) => {
-        if (!value || isSelecting) return <>{children}</>;
-        const isPast = isPastDate(value);
-        const isSelected = isWithinSelectedRange(value);
-        let className = '';
-        let style = {};
-        
-        if (isPast) {
-            className = 'past-time-slot';
-            style = {
-                backgroundColor: '#f5f5f5',
-                opacity: 0.5,
-                cursor: 'not-allowed',
-            };
-        } else if (isSelected) {
-            className = 'selected-time-slot';
-            style = {
-                backgroundColor: '#cce5ff',
-                border: '1px solid #007bff',
-            };
-        } else {
-            className = 'future-time-slot';
-            style = {
-                backgroundColor: '#ffffff',
-            };
-        }
-        
-        return (
-            <div className={className} style={style}>
-                {children}
-            </div>
-        );
-    }, [isSelecting, isWithinSelectedRange]);
 
     // Custom event component with subject colors
     const EventComponent = useCallback(({ event }) => {
@@ -396,64 +295,6 @@ function Schedule(){
         setView(newView);
     };
 
-
-    const handleSelectSlot = useCallback(({ start, end }) => {
-        if (!start) return;
-
-        // Require subject selection
-        if (!selectedSubjectId) {
-            setErrorMessage("Please select a subject before scheduling an event.");
-            return;
-        }
-
-        // Prevent past selections
-        if (isPastDate(start)) {
-            setErrorMessage("Cannot select past dates or times!");
-            return;
-        }
-
-        // Require at least one subject
-        if (subjects.length === 0) {
-            setErrorMessage("Please create a subject first before starting an event!");
-            return;
-        }
-
-        // Normalize start and end
-        let finalStart = new Date(start);
-        let finalEnd = end ? new Date(end) : null;
-
-        // If user clicked instead of dragging, default to 1 hour
-        if (!finalEnd || finalStart.getTime() === finalEnd.getTime()) {
-            finalEnd = new Date(finalStart);
-            finalEnd.setHours(finalEnd.getHours() + 1);
-        }
-
-        // Clear any previously selected event
-        setSelectedEvent(null);
-
-        // Set form fields
-        setStartDate(finalStart);
-        setEndDate(finalEnd);
-
-        // Create preview event
-        setPreviewEvent({
-            id: "preview",
-            title: "New Event",
-            subjectId: selectedSubjectId,
-            start: finalStart,
-            end: finalEnd
-        });
-
-        // Scroll to the form
-        document.querySelector('.event-creator-section')?.scrollIntoView({ behavior: 'smooth' });
-
-    }, [subjects.length, selectedSubjectId]);
-
-
-
-
-
-
     const handleSelectEvent = useCallback((event) => {
         if (!event || !event.start) return;
 
@@ -464,15 +305,13 @@ function Schedule(){
 
         console.log("Selected event:", event);
 
-        // Clear preview
-        setPreviewEvent(null);
-
         // Set selected event
         setSelectedEvent(event);
 
         // Load event times into the form
-        setStartDate(new Date(event.start));
-        setEndDate(new Date(event.end));
+        setModalStartDate(new Date(event.start));
+        setModalEndDate(new Date(event.end));
+        setModalSubjectId(event.raw.subjectId)
 
         // Open modal for editing
         setShowModal(true);
@@ -557,6 +396,12 @@ function Schedule(){
                                             selected={startDate}
                                             onChange={(date) => {
                                                 setStartDate(date);
+
+                                                if (!endDate || !isSameDay(date, endDate)) {
+                                                    const newEnd = new Date(date);
+                                                    newEnd.setHours(date.getHours() + 1); // default 1-hour session
+                                                    setEndDate(newEnd);
+                                                }
                                             }}
                                             showTimeSelect
                                             timeFormat="HH:mm"
@@ -581,14 +426,25 @@ function Schedule(){
                                         <label>End Time</label>
                                         <DatePicker
                                             selected={endDate}
-                                            onChange={(date) => 
-                                                setEndDate(date)}                                                
+                                                    onChange={(date) => {
+                                                        // Prevent selecting a different day
+                                                        if (!isSameDay(date, startDate)) {
+                                                            const corrected = new Date(startDate);
+                                                            corrected.setHours(date.getHours());
+                                                            corrected.setMinutes(date.getMinutes());
+                                                            setEndDate(corrected);
+                                                        } else {
+                                                            setEndDate(date);
+                                                        }
+                                                    }}
                                             showTimeSelect
                                             timeFormat="HH:mm"
                                             timeIntervals={15}
                                             dateFormat="MMMM d, yyyy h:mm aa"
                                             placeholderText="Select end time"
-                                            minDate={startDate || new Date()}
+                                            
+                                            includeDates={startDate ? [startDate] : []}
+
                                             filterTime={(time) =>{
                                                 const now = new Date();
                                                 if (time.toDateString() === now.toDateString()){
@@ -621,25 +477,22 @@ function Schedule(){
 
                     {/* Calendar Section */}
                     <div className="calendar-section">
-                        <h2>Study Sessions</h2>
+                        <h2>Scheduled Sessions</h2>
                         <div className="big-calendar-wrapper">
                             <Calendar
                                 localizer={localizer}
-                                events={[...events, ...(previewEvent ? [previewEvent] : [])]}
+                                events={events}
                                 startAccessor="start"
                                 endAccessor="end"
                                 style={{ height: 500 }}
 
-                                selectable={true} 
-                                onSelectSlot={handleSelectSlot}
+                                selectable={false} 
+                                onSelectSlot={null}
                                 onSelectEvent={handleSelectEvent}
 
                                 eventPropGetter={eventStyleGetter}
-                                dayPropGetter={dayPropGetter}
-                                slotPropGetter={slotPropGetter}
 
                                 components={{
-                                    timeSlotWrapper: TimeSlotWrapper,
                                     event: EventComponent,
                                 }}
 
@@ -654,7 +507,7 @@ function Schedule(){
                                 view={view}
                                 onView={handleViewChange}
 
-                                selectRange={true} 
+                                selectRange={false} 
 />
                         </div>
                     </div>
@@ -670,9 +523,15 @@ function Schedule(){
                         <div className="date-picker-group">
                             <label>Start Time</label>
                             <DatePicker
-                                selected={startDate}
+                                selected={modalStartDate}
                                 onChange={(date) => {
-                                    setStartDate(date);
+                                    setModalStartDate(date);
+
+                                    if (!modalEndDate || !isSameDay(date, modalEndDate)) {
+                                        const newEnd = new Date(date)
+                                        newEnd.setHours(date.getHours() + 1)
+                                        setModalEndDate(newEnd)
+                                    }
                                 }}
                                 showTimeSelect
                                 timeFormat="HH:mm"
@@ -695,18 +554,29 @@ function Schedule(){
                         <div className="date-picker-group">
                             <label>End Time</label>
                             <DatePicker
-                                selected={endDate}
-                                onChange={(date) => setEndDate(date)}
+                                selected={modalEndDate}
+                                onChange={(date) => {
+                                    if (!isSameDay(date, modalStartDate)) {
+                                        const corrected = new Date(modalStartDate);
+                                        corrected.setHours(date.getHours());
+                                        corrected.setMinutes(date.getMinutes());
+                                        setModalEndDate(corrected);
+                                    } else {
+                                        setModalEndDate(date);
+                                    }
+                                } }
                                 showTimeSelect
                                 timeFormat="HH:mm"
                                 timeIntervals={15}
                                 dateFormat="MMMM d, yyyy h:mm aa"
                                 placeholderText="Select end time"
-                                minDate={startDate || new Date()}
+
+                                includeDates={[modalStartDate]}
+
                                 filterTime={(time) => {
                                     const now = new Date();
-                                    if (startDate && time.toDateString() === startDate.toDateString()){
-                                        return time > startDate;
+                                    if (modalStartDate && time.toDateString() === modalStartDate.toDateString()){
+                                        return time > modalStartDate;
                                     }
                                     if (time.toDateString() === now.toDateString()){
                                         return time > now;
@@ -720,7 +590,7 @@ function Schedule(){
                         <div className="modal-buttons">
                             <button
                                 onClick={updateEvent}
-                                disabled={!endDate || loading}
+                                disabled={!modalEndDate || loading}
                                 className="complete-btn"
                             >
                                 {loading ? "Saving..." : "Save Changes"}

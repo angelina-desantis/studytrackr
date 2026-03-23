@@ -33,7 +33,7 @@
 .event-creator-section h2 {
     margin-top: 0;
     margin-bottom: 20px;
-    color: #444;
+    color: #000000;
     font-size: 1.3rem;
 }
 .event-form {
@@ -72,7 +72,7 @@
 }
 .add-event-btn {
     padding: 12px;
-    background: #007bff;
+    background: #000000;
     color: white;
     border: none;
     border-radius: 4px;
@@ -83,7 +83,7 @@
     margin-top: 10px;
 }
 .add-event-btn:hover:not(:disabled) {
-    background: #0069d9;
+    background: #3b3b3b;
 }
 .add-event-btn:disabled {
     background: #ccc;
@@ -101,7 +101,7 @@
 .calendar-section h2 {
     margin-top: 0;
     margin-bottom: 20px;
-    color: #444;
+    color: #000000;
     font-size: 1.3rem;
 }
 
