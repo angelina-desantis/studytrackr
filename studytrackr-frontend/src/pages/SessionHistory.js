@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import './styles/SessionHistory.css';
 import NavigationBar from '../components/NavigationBar';
