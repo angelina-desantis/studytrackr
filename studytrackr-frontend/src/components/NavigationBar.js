@@ -34,6 +34,7 @@ function NavigationBar() {
   };
 
   return (
+
     <div style={s.navbar}>
       {/* Logo */}
       <div style={s.logoWrap}>

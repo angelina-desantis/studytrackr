@@ -9,6 +9,8 @@ import StudyTimer from "./pages/StudyTimer";
 import RegisterPage from "./pages/RegisterPage.js";
 import Register from "./pages/Register.js";
 import TestPage from "./pages/TestPage.js";
+import Schedule from "./pages/Schedule.js";
+import SubjectsPage from "./pages/SubjectsPage.js";
 import SubjectsPage from "./pages/Subjectspage.js";
 import SessionHistory from "./pages/SessionHistory.js";
 
@@ -31,6 +33,8 @@ function App() {
         <Route path="/profile" element={<PrivateRoute> <ProfilePage /> </PrivateRoute>} />
         <Route path="/timer" element={<PrivateRoute> <StudyTimer /> </PrivateRoute>} />
         <Route path="/dashboard" element={<PrivateRoute><TestPage /></PrivateRoute>} />
+        <Route path="/subjects" element={<PrivateRoute><SubjectsPage /></PrivateRoute>} />   
+        <Route path="/schedule" element={<PrivateRoute><Schedule/></PrivateRoute>}/>
         <Route path="/subjects" element={<PrivateRoute><SubjectsPage /></PrivateRoute>} />
         <Route path="/history" element={<PrivateRoute><SessionHistory /></PrivateRoute>} />
       </Routes>
