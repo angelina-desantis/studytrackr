@@ -1,6 +1,8 @@
 package com.example.studytrackr.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 
@@ -29,7 +31,8 @@ public class Subject {
     Will add the userID as a foreign key column in the subject table
      */
     @ManyToOne
-    @JoinColumn(name = "userID")
+    @JoinColumn(name = "user_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private User user;
 
     public Long getId() { 

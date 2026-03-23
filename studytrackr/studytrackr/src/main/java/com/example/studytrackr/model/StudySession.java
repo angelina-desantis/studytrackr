@@ -1,6 +1,8 @@
 package com.example.studytrackr.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 public class StudySession {
@@ -13,7 +15,8 @@ public class StudySession {
     This reflects the Many Study Sessions to One User Relationship
      */
     @ManyToOne
-    @JoinColumn(name = "userID")
+    @JoinColumn(name = "user_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private User user;
 
     private String subjectName;
