@@ -49,60 +49,43 @@ const localizer = dateFnsLocalizer({
     locales,
 })
 
-// Helper function to convert hex to rgba (copied from SubjectsPage)
-const hexToRgba = (hex, alpha) => {
-    const r = parseInt(hex.slice(1,3),16);
-    const g = parseInt(hex.slice(3,5),16);
-    const b = parseInt(hex.slice(5,7),16);
-    return `rgba(${r},${g},${b},${alpha})`;
-};
-
 function Schedule(){
     const [currentDate, setCurrentDate] = useState(new Date());
     const [view, setView] = useState('month');
-    const [sessions, setSessions] = useState([]);
     const [subjects, setSubjects] = useState([]);
     const [selectedSubjectId, setSelectedSubjectId] = useState(null);
-    const [selectedSubject, setSelectedSubject] = useState(null);
+    const [events, setEvents] = useState([]);
+    const [previewEvent, setPreviewEvent] = useState(null);
+    const [selectedEvent, setSelectedEvent] = useState(null);
     const [startDate, setStartDate] = useState(null);  
     const [endDate, setEndDate] = useState(null);  
-    const [sessionNotes, setSessionNotes] = useState("");  
-    const [reflectionNotes, setReflectionNotes] = useState("");  
-    const [energyLevel, setEnergyLevel] = useState(3);
-    const [focusLevel, setFocusLevel] = useState(3);
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
-    const [previewSession, setPreviewSession] = useState(null);
-    const [selectedSession, setSelectedSession] = useState(null);
     const [showModal, setShowModal] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
-    const isSelecting = previewSession !== null;
+    const isSelecting = previewEvent !== null;
 
     useEffect(() => {
-        fetchSessions();
+        fetchEvents();
         fetchSubjects();
     }, []);
 
+
     useEffect(() => {
-    if (selectedSession && showModal && isCompleting) {
-        // Use the original session times if available
-        if (selectedSession.originalSession?.dateTime) {
-            const start = selectedSession.originalSession.dateTime.startTime 
-                ? new Date(selectedSession.originalSession.dateTime.startTime) 
+        if (selectedEvent && showModal && isCompleting) {
+            const start = selectedEvent.dateTime?.startTime
+                ? new Date(selectedEvent.dateTime.startTime)
                 : null;
-            const end = selectedSession.originalSession.dateTime.endTime 
-                ? new Date(selectedSession.originalSession.dateTime.endTime) 
+
+            const end = selectedEvent.dateTime?.endTime
+                ? new Date(selectedEvent.dateTime.endTime)
                 : null;
-            
+
             if (start) setStartDate(start);
             if (end) setEndDate(end);
-        } else {
-            // Fallback to the event start/end times
-            if (selectedSession.start) setStartDate(new Date(selectedSession.start));
-            if (selectedSession.end) setEndDate(new Date(selectedSession.end));
         }
-    }
-}, [selectedSession, showModal, isCompleting]);
+    }, [selectedEvent, showModal, isCompleting]);
+
 
     const fetchSubjects = async () => {
         try {
@@ -117,105 +100,88 @@ function Schedule(){
         }
     };
 
-    // Fetch study sessions
-    const fetchSessions = async () => {
+    // Fetch events
+    const fetchEvents = async () => {
         setLoading(true);
         try {
-            const data = await fetchWithAuth(`${API_URL}/sessions/get`);
-            console.log("Fetched sessions:", data);
-            
-            // Convert StudySession objects to calendar events
-            const formattedEvents = data.map(session => {
-                // Ensure valid date objects
-                const startTime = session.dateTime?.startTime ? new Date(session.dateTime.startTime) : new Date();
-                const endTime = session.dateTime?.endTime ? new Date(session.dateTime.endTime) : null;
-                
-                // Check if session is completed (has end time)
-                const isCompleted = session.completed === true;                
-                // For incomplete sessions, set end time to start time + 1 hour for display
-                const displayEndTime = endTime || new Date(startTime.getTime() + 60 * 60 * 1000);                
+            const data = await fetchWithAuth(`${API_URL}/events/get`);
+            console.log("Fetched events:", data);
+
+            // Convert EventResponseDTO → calendar event format
+            const formattedEvents = data.map(event => {
+                const start = new Date(event.dateTime.startTime);
+                const end = new Date(event.dateTime.endTime);
+
                 return {
-                    id: session.id,
-                    title: session.subjectName || "Untitled",
-                    description: session.sessionNotes || "",
-                    start: startTime,
-                    end: displayEndTime,
-                    isCompleted: isCompleted,
-                    reflection: session.reflection,
-                    activeDuration: session.activeDuration || 0,
-                    subjectName: session.subjectName,
-                    originalSession: session
+                    id: event.eventId,
+                    title: event.subjectName,
+                    start,
+                    end,
+                    raw: event   // keep original for editing
                 };
             });
-            
-            setSessions(formattedEvents);
+
+            setEvents(formattedEvents);
             setErrorMessage("");
         } catch (error) {
-            console.error("Error fetching sessions:", error);
-            setErrorMessage("Failed to load sessions. Please try again.");
+            console.error("Error fetching events:", error);
+            setErrorMessage("Failed to load events. Please try again.");
         } finally {
             setLoading(false);
         }
     };
-    
-    // Start a new session
-    const startSession = async () => {
-        if (!selectedSubjectId || !startDate) {
-            setErrorMessage("Please select a subject and start time");
+
+    // Create new event
+    const createEvent = async () => {
+        if (!selectedSubjectId || !startDate || !endDate) {
+            setErrorMessage("Please select a subject and valid start/end times");
             return;
         }
 
         setLoading(true);
         try {
-            const startDTO = {
-                subjectID: parseInt(selectedSubjectId), // Ensure it's a number
+            const eventDTO = {
+                subjectId: parseInt(selectedSubjectId),
                 startTime: startDate.toISOString(),
-                endTime: endDate ? endDate.toISOString() : startDate.toISOString(), 
+                endTime: endDate.toISOString()
             };
 
-            console.log("Starting session with DTO:", startDTO);
+            console.log("Creating event with DTO:", eventDTO);
 
-            const data = await fetchWithAuth(`${API_URL}/sessions/create`, {
+            const data = await fetchWithAuth(`${API_URL}/events/create`, {
                 method: 'POST',
-                body: JSON.stringify(startDTO)
+                body: JSON.stringify(eventDTO)
             });
 
-            console.log("Session started successfully:", data);
-            
+            console.log("Event created successfully:", data);
+
             // Reset form
             setSelectedSubjectId(null);
-            setSelectedSubject(null);
             setStartDate(null);
             setEndDate(null);
-            setPreviewSession(null); // Clear preview
-            
-            // Refresh sessions
-            await fetchSessions();
+            setPreviewEvent(null);
+
+            // Refresh events
+            await fetchEvents();
             setErrorMessage("");
         } catch (error) {
-            console.error("Error starting session:", error);
-            setErrorMessage(error.message || "Failed to start session");
+            console.error("Error creating event:", error);
+            setErrorMessage(error.message || "Failed to create event");
         } finally {
             setLoading(false);
         }
     };
 
-    const updateSession = async () => {
-        if (!selectedSession || !startDate || !endDate) {
+
+    // Update event
+    const updateEvent = async () => {
+        if (!selectedEvent || !startDate || !endDate) {
             setErrorMessage("Please select start and end time");
             return;
         }
 
-        // check that dates are valid
         if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
             setErrorMessage("Invalid date values");
-            return;
-        }
-
-        const now = new Date();
-
-        if (startDate < now) {
-            setErrorMessage("Start time cannot be in the past");
             return;
         }
 
@@ -228,50 +194,51 @@ function Schedule(){
 
         try {
             const updateDTO = {
+                subjectId: selectedEvent.raw.subjectId,  // keep same subject
                 startTime: startDate.toISOString(),
-                endTime: endDate.toISOString(),
-                sessionNotes: sessionNotes || ""
+                endTime: endDate.toISOString()
             };
 
-            console.log("Updating session with DTO:", updateDTO);
+            console.log("Updating event with DTO:", updateDTO);
 
-            const data = await fetchWithAuth(`${API_URL}/sessions/update/${selectedSession.id}`, {
-                method: 'PATCH',
+            const data = await fetchWithAuth(`${API_URL}/events/update/${selectedEvent.id}`, {
+                method: 'PUT',
                 body: JSON.stringify(updateDTO)
             });
 
-            console.log("Session updated:", data);
+            console.log("Event updated:", data);
 
-            await fetchSessions();
+            await fetchEvents();
             closeModal();
             setErrorMessage("");
 
         } catch (error) {
-            console.error("Error updating session:", error);
-            setErrorMessage(error.message || "Failed to update session");
+            console.error("Error updating event:", error);
+            setErrorMessage(error.message || "Failed to update event");
         } finally {
             setLoading(false);
         }
     };
 
-    const deleteSession = async (sessionId) => {
-        if (!sessionId) {
-            setErrorMessage("Cannot delete: Session ID not found");
+
+    const deleteSession = async (eventId) => {
+        if (!eventId) {
+            setErrorMessage("Cannot delete: Event ID not found");
             return;
         }
         
-        if (!window.confirm("Are you sure you want to delete this session?")) return;
+        if (!window.confirm("Are you sure you want to delete this event?")) return;
         
         try {
-            console.log("Deleting session with ID:", sessionId);
-            await fetchWithAuth(`${API_URL}/sessions/delete/${sessionId}`, {
+            console.log("Deleting event with ID:", eventId);
+            await fetchWithAuth(`${API_URL}/events/delete/${eventId}`, {
                 method: 'DELETE'
             });
-            await fetchSessions();
+            await fetchEvents();
             closeModal();
         } catch (error) {
             console.error("Delete error:", error);
-            setErrorMessage(error.message || "Failed to delete session");
+            setErrorMessage(error.message || "Failed to delete event");
         }
     };
 
@@ -389,7 +356,6 @@ function Schedule(){
         if (!event || !event.start) return null;
         
         const isPast = isPastDate(event.start);
-        const isCompleted = event.isCompleted;
         
         // Find subject to get its color
         const subject = subjects.find(s => s.subjectName === event.title);
@@ -397,7 +363,6 @@ function Schedule(){
         
         let backgroundColor = subjectColor;
         if (isPast) backgroundColor = '#6c757d';
-        if (isCompleted) backgroundColor = '#28a745';
         
         return (
             <div style={{
@@ -414,160 +379,120 @@ function Schedule(){
                 boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
             }}>
                 <strong>{event.title}</strong>
-                {isCompleted && ' ✓'}
             </div>
         );
     }, [subjects]);
 
     const closeModal = () => {
         setShowModal(false);
-        setSelectedSession(null);
-        setSessionNotes("");
-        setReflectionNotes("");
-        setEnergyLevel(3);
-        setFocusLevel(3);
+        setSelectedEvent(null);
         setStartDate(null);
         setEndDate(null);
         setErrorMessage("");
         setIsCompleting(false);
     };
 
-    const handleToday = () => {
-        setCurrentDate(new Date());
-    };
-
-    const handleBack = () => {
-        const newDate = new Date(currentDate);
-
-        switch (view) {
-            case 'month':
-                newDate.setMonth(newDate.getMonth() - 1);
-                break;
-            case 'week':
-                newDate.setDate(newDate.getDate() - 7);
-                break;
-            case 'day':
-                newDate.setDate(newDate.getDate() - 1);
-                break;
-            case 'agenda':
-                newDate.setDate(newDate.getDate() - 7);
-                break;
-            default:
-                newDate.setMonth(newDate.getMonth() - 1);
-        }
-        setCurrentDate(newDate);
-    };
-
-    const handleNext = () => {
-        const newDate = new Date(currentDate);
-
-        switch (view) {
-            case 'month':
-                newDate.setMonth(newDate.getMonth() + 1);
-                break;
-            case 'week':
-                newDate.setDate(newDate.getDate() + 7);
-                break;
-            case 'day':
-                newDate.setDate(newDate.getDate() + 1);
-                break;
-            case 'agenda':
-                newDate.setDate(newDate.getDate() + 7);
-                break;
-            default:
-                newDate.setMonth(newDate.getMonth() + 1);
-        }
-        setCurrentDate(newDate);
-    };
-
     const handleViewChange = (newView) => {
         setView(newView);
     };
 
+
     const handleSelectSlot = useCallback(({ start, end }) => {
-    if (!start || !end) return;
-    
-    if (isPastDate(start)) {
-        alert("Cannot select past dates or times!");
-        return;
-    }
-    
-    // Check if user has any subjects
-    if (subjects.length === 0) {
-        alert("Please create a subject first before starting a session!");
-        return;
-    }
+        if (!start) return;
 
-    let finalEnd = end;
+        // Require subject selection
+        if (!selectedSubjectId) {
+            setErrorMessage("Please select a subject before scheduling an event.");
+            return;
+        }
 
-    if (start.getTime() === end.getTime()){
-        finalEnd = new Date(start);
-        finalEnd.setHours(finalEnd.getHours() + 1);
-    }
-    
-    // Set the start and end dates from the drag selection
-    setStartDate(start);
-    setEndDate(finalEnd);
-    setIsCompleting(false);
-    setSelectedSession(null);
-    setSelectedSubjectId(null);
+        // Prevent past selections
+        if (isPastDate(start)) {
+            setErrorMessage("Cannot select past dates or times!");
+            return;
+        }
 
-    // Create preview session to show on calendar
-    setPreviewSession({
-        id: "preview",
-        title: "New Session",
-        start: start,
-        end: finalEnd,
-        isCompleted: false
-    });
-    
-    // Scroll to the form
-    document.querySelector('.event-creator-section')?.scrollIntoView({ behavior: 'smooth' });
-}, [subjects.length, isPastDate]);
+        // Require at least one subject
+        if (subjects.length === 0) {
+            setErrorMessage("Please create a subject first before starting an event!");
+            return;
+        }
+
+        // Normalize start and end
+        let finalStart = new Date(start);
+        let finalEnd = end ? new Date(end) : null;
+
+        // If user clicked instead of dragging, default to 1 hour
+        if (!finalEnd || finalStart.getTime() === finalEnd.getTime()) {
+            finalEnd = new Date(finalStart);
+            finalEnd.setHours(finalEnd.getHours() + 1);
+        }
+
+        // Clear any previously selected event
+        setSelectedEvent(null);
+
+        // Set form fields
+        setStartDate(finalStart);
+        setEndDate(finalEnd);
+
+        // Create preview event
+        setPreviewEvent({
+            id: "preview",
+            title: "New Event",
+            subjectId: selectedSubjectId,
+            start: finalStart,
+            end: finalEnd
+        });
+
+        // Scroll to the form
+        document.querySelector('.event-creator-section')?.scrollIntoView({ behavior: 'smooth' });
+
+    }, [subjects.length, selectedSubjectId]);
+
+
+
+
+
 
     const handleSelectEvent = useCallback((event) => {
         if (!event || !event.start) return;
-        
+
         if (isPastDate(event.start)) {
-            alert("Cannot modify past sessions!");
+            alert("Cannot modify past events!");
             return;
         }
-        
-        console.log("Selected session event:", event);
-        setPreviewSession(null);
-        setSelectedSession(event);
-        
-        // If session is not completed, open completion modal
-        if (!event.isCompleted) {
-            setIsCompleting(true);
-            // Use the original session times if available, otherwise use the event times
-            const originalStart = event.originalSession?.dateTime?.startTime 
-                ? new Date(event.originalSession.dateTime.startTime) 
-                : new Date(event.start);
-            const originalEnd = event.originalSession?.dateTime?.endTime 
-                ? new Date(event.originalSession.dateTime.endTime) 
-                : null;
-            
-            setStartDate(originalStart);
-            setEndDate(originalEnd);
-            setShowModal(true);
-        }
+
+        console.log("Selected event:", event);
+
+        // Clear preview
+        setPreviewEvent(null);
+
+        // Set selected event
+        setSelectedEvent(event);
+
+        // Load event times into the form
+        setStartDate(new Date(event.start));
+        setEndDate(new Date(event.end));
+
+        // Open modal for editing
+        setShowModal(true);
+        setIsCompleting(false);
+
     }, []);
+
 
     const eventStyleGetter = (event) => {
         if (!event || !event.start) return { style: {} };
-        
+
         const isPast = isPastDate(event.start);
-        const isCompleted = event.isCompleted;
-        
+
         // Find subject to get its color
         const subject = subjects.find(s => s.subjectName === event.title);
         const subjectColor = subject ? getSubjectMeta(subject.id).color : '#007bff';
-        
+
         let backgroundColor = subjectColor;
         if (isPast) backgroundColor = '#6c757d';
-        if (isCompleted) backgroundColor = '#28a745';
-        
+
         const style = {
             backgroundColor,
             borderRadius: "4px",
@@ -577,8 +502,10 @@ function Schedule(){
             padding: "2px 5px",
             cursor: isPast ? "not-allowed" : "pointer",
         };
+
         return { style };
     };
+
 
     // Helper function to get subject meta (copied from SubjectsPage)
     const getSubjectMeta = (id) => {
@@ -609,15 +536,12 @@ function Schedule(){
                                         onChange={(e) => {
                                             const subjectId = e.target.value;
                                             setSelectedSubjectId(subjectId);
-                                            const subject = subjects.find(s => s.id === parseInt(subjectId));
-                                            setSelectedSubject(subject);
                                         }}
                                         className="date-picker-input"
                                         disabled={loading}
                                     >
                                         <option value="">Select a subject</option>
                                         {subjects.map(subject => {
-                                            const meta = getSubjectMeta(subject.id);
                                             return (
                                                 <option key={subject.id} value={subject.id}>
                                                     {subject.subjectName}
@@ -683,7 +607,7 @@ function Schedule(){
                                     </div>
 
                                     <button
-                                        onClick={startSession}
+                                        onClick={createEvent}
                                         disabled={!selectedSubjectId || !startDate || loading}
                                         className="add-event-btn"
                                     >
@@ -701,28 +625,35 @@ function Schedule(){
                         <div className="big-calendar-wrapper">
                             <Calendar
                                 localizer={localizer}
-                                events={[...sessions, ...(previewSession ? [previewSession] : [])]}
+                                events={[...events, ...(previewEvent ? [previewEvent] : [])]}
                                 startAccessor="start"
                                 endAccessor="end"
                                 style={{ height: 500 }}
-                                selectable={!isPastDate(new Date())} 
+
+                                selectable={true} 
                                 onSelectSlot={handleSelectSlot}
                                 onSelectEvent={handleSelectEvent}
+
                                 eventPropGetter={eventStyleGetter}
                                 dayPropGetter={dayPropGetter}
                                 slotPropGetter={slotPropGetter}
+
                                 components={{
                                     timeSlotWrapper: TimeSlotWrapper,
                                     event: EventComponent,
                                 }}
+
                                 views={["month", "week", "day", "agenda"]}
                                 defaultView="week" 
                                 step={30} 
                                 timeslots={2} 
+
                                 date={currentDate}
                                 onNavigate={setCurrentDate}
+
                                 view={view}
                                 onView={handleViewChange}
+
                                 selectRange={true} 
 />
                         </div>
@@ -731,10 +662,10 @@ function Schedule(){
             </div>
 
             {/* Modal for editing sessions */}
-            {showModal && isCompleting && selectedSession && (
+            {showModal && selectedEvent && (
                 <div className="modal-overlay">
                     <div className="modal-content">
-                        <h2>Edit Study Session: {selectedSession.title}</h2>
+                        <h2>Edit Scheduled Session: {selectedEvent.title}</h2>
 
                         <div className="date-picker-group">
                             <label>Start Time</label>
@@ -788,16 +719,16 @@ function Schedule(){
 
                         <div className="modal-buttons">
                             <button
-                                onClick={updateSession}
+                                onClick={updateEvent}
                                 disabled={!endDate || loading}
                                 className="complete-btn"
                             >
-                                {loading ? "Saving..." : "Edit Session"}
+                                {loading ? "Saving..." : "Save Changes"}
                             </button>
 
                             <button
                                 className="delete-btn"
-                                onClick={() => deleteSession(selectedSession.id)}
+                                onClick={() => deleteSession(selectedEvent.id)}
                                 disabled={loading}
                             >
                                 Delete

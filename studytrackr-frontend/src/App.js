@@ -10,7 +10,6 @@ import RegisterPage from "./pages/RegisterPage.js";
 import Register from "./pages/Register.js";
 import TestPage from "./pages/TestPage.js";
 import Schedule from "./pages/Schedule.js";
-import SubjectsPage from "./pages/SubjectsPage.js";
 import SubjectsPage from "./pages/Subjectspage.js";
 import SessionHistory from "./pages/SessionHistory.js";
 
