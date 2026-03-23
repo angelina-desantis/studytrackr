@@ -4,7 +4,6 @@ import java.time.Instant;
 public class SessionStartDTO {
 
     private Instant startTime;
-    private Instant endTime;
     private Long subjectID;
 
     public Instant getStartTime() {
@@ -22,12 +21,4 @@ public class SessionStartDTO {
     public void setSubjectID(Long subjectID) {
         this.subjectID = subjectID;
     }
-
-	public Instant getEndTime() {
-		return endTime;
-	}
-
-	public void setEndTime(Instant endTime) {
-		this.endTime = endTime;
-	}
 }

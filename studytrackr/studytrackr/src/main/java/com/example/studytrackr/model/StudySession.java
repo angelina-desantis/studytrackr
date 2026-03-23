@@ -1,6 +1,8 @@
 package com.example.studytrackr.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 public class StudySession {
@@ -8,12 +10,13 @@ public class StudySession {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
+
     /*
     This reflects the Many Study Sessions to One User Relationship
      */
     @ManyToOne
-    @JoinColumn(name = "userID")
+    @JoinColumn(name = "user_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private User user;
 
     private String subjectName;
@@ -23,9 +26,8 @@ public class StudySession {
 
     private long activeDuration;
 
+    @Column(length = 2000)
     private String sessionNotes;
-    
-    private boolean completed;
 
     @Embedded
     private Reflection reflection;
@@ -85,12 +87,4 @@ public class StudySession {
     public void setReflection(Reflection reflection) {
         this.reflection = reflection;
     }
-
-	public boolean isCompleted() {
-		return completed;
-	}
-
-	public void setCompleted(boolean completed) {
-		this.completed = completed;
-	}
 }
