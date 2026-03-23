@@ -152,4 +152,14 @@ backend to have scheduled events separate from study sessions to avoid  redundan
    
 4.  No blockers.
 
+**Team member: Angelina De Santis**
+
+1. Since the last standup I helped merge Akshansh, Dennis, and Zenith’s work on GitHub. I also worked with Edward to fix bugs in the backend and frontend related to scheduled session / study event creation. I also added some minor updates to the backend with regards to foreign keys and cascading deletions
+   
+2. Since I fixed all of the major bugs and created the final working version for Sprint 2, my tasks are complete and the team can focus on sprint 3 planning now.
+   
+3. We’ll do sprint 3 planning in the next 1-2 days.
+   
+4. No blockers.
+
 
