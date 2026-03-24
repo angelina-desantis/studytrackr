@@ -40,7 +40,6 @@ public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/**").permitAll()
-                    //.requestMatchers("/api/users/**").permitAll()
                     .anyRequest().authenticated())
             .httpBasic(Customizer.withDefaults());
 

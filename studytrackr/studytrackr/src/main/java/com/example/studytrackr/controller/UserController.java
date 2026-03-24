@@ -1,7 +1,5 @@
 package com.example.studytrackr.controller;
 import com.example.studytrackr.dto.UpdateProfileResponseDTO;
-import com.example.studytrackr.security.JWTGenerator;
-import org.apache.coyote.Response;
 import org.springframework.security.core.Authentication;
 
 
@@ -24,13 +22,11 @@ public class UserController {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JWTGenerator jwtGenerator;
 
     @Autowired
-    public UserController(UserRepository userRepository, PasswordEncoder passwordEncoder, JWTGenerator jwtGenerator) {
+    public UserController(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtGenerator = jwtGenerator;
     }
 
     /*
