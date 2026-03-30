@@ -23,6 +23,7 @@ public class SubjectController {
     private final UserRepository userRepository;
     private final int SUBJECT_LIMIT = 10;
     private final int CHAR_LIMIT = 255;
+    private final int NAME_LIMIT = 50;
 
     public SubjectController(SubjectRepository subjectRepository, UserRepository userRepository) {
         this.subjectRepository = subjectRepository;
@@ -83,16 +84,16 @@ public class SubjectController {
                     .body("Subject name cannot be blank.");
         }
 
+        // Check that the subject name is less than 50 characters
+        if (subjectName.length() > NAME_LIMIT) {
+            return ResponseEntity.badRequest()
+                    .body("Subject name must be 50 characters max.");
+        }
+
         // Check that the subject limit hasn't been reached
         if (subjectRepository.countByUserId(user.getId()) == SUBJECT_LIMIT) {
             return ResponseEntity.badRequest()
                     .body("Subject limit of " + SUBJECT_LIMIT + " has been reached!");
-        }
-
-        // Check that the name is less than 255 characters
-        if (subjectName.length() > CHAR_LIMIT) {
-            return ResponseEntity.badRequest()
-                    .body("Subject name is too long.");
         }
 
         // Check that the user doesn't already have a subject with this name

@@ -1,10 +1,14 @@
 package com.example.studytrackr.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
+@Getter
+@Setter
 public class StudyEvent {
 
     @Id
@@ -30,35 +34,5 @@ public class StudyEvent {
     @Embedded
     private Time dateTime;
 
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public User getUser() {
-        return user;
-    }
-
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public Subject getSubject() {
-        return subject;
-    }
-
-    public void setSubject(Subject subject) {
-        this.subject = subject;
-    }
-
-    public Time getDateTime() {
-        return dateTime;
-    }
-
-    public void setDateTime(Time dateTime) {
-        this.dateTime = dateTime;
-    }
+    private boolean priority;
 }
