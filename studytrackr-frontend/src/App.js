@@ -26,7 +26,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         {/* Default: open app on Study Goals (skip login for local dev) */}
-        <Route path="/" element={<Navigate to="/goals" replace />} />
+        <Route path="/" element={<LoginPage/>} />
 
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<Register />} />
@@ -37,7 +37,7 @@ function App() {
         <Route path="/schedule" element={<PrivateRoute><Schedule/></PrivateRoute>}/>
         <Route path="/subjects" element={<PrivateRoute><SubjectsPage /></PrivateRoute>} />
         <Route path="/history" element={<PrivateRoute><SessionHistory /></PrivateRoute>} />
-        <Route path="/goals" element={<StudyGoals />} /> {/* make private route later*/}
+        <Route path="/goals" element={<PrivateRoute><StudyGoals /></PrivateRoute>} />
       </Routes>
     </BrowserRouter>
   );

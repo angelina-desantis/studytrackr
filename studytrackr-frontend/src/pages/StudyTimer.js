@@ -294,6 +294,8 @@ function StudyTimer() {
         return;
       }
 
+      window.dispatchEvent(new CustomEvent('studytrackr-session-completed'));
+
       // After a successful save we reset state and send the user back
       // to the study session overview page.
       setTimerValue(0);
