@@ -254,8 +254,6 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 350px; /* keeps layout clean */
-  overflow-y: auto;
   padding-right: 4px;
 }
 
