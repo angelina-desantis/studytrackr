@@ -192,6 +192,38 @@ function Schedule(){
         }
     };
 
+        const slotPropGetter = (date) => {
+        const now = new Date();
+
+        if (date < now) {
+            return {
+                style: {
+                    backgroundColor: "#f3f3f3",
+                    color: "#999",
+                    pointerEvents: "none",
+                    opacity: 0.6
+                }
+            };
+        }
+
+        return {};
+    };
+
+    const dayPropGetter = (date) => {
+        const now = new Date();
+
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const cellDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+        if (cellDate < today) {
+            return {
+                className: "past-date"
+            };
+        }
+
+        return {};
+    };
+
     // Create new event from sidebar
     const createEvent = async () => {
         if (!selectedSubjectId || !startDate || !endDate || !isSameDay(startDate, endDate)) {
@@ -337,8 +369,8 @@ function Schedule(){
 
     const isPastDate = (date) => {
         if (!date) return false;
-        const today = startOfDay(new Date());
-        return isBefore(date, today) && !isSameDay(date, today);
+        const now = new Date();
+        return date < now;
     };
      const hasOverlap = (newStart, newEnd, ignoreEventId = null) => {
         return events.some(event => {
@@ -418,6 +450,12 @@ function Schedule(){
         setView(newView);
     };
 
+    const handleSelecting =({start, end}) => {
+        const now = new Date();
+            return start >= now;
+    };
+
+
     const handleSelectSlot = useCallback(({ start, end }) => {
         if (!start || !end) return;
         
@@ -461,7 +499,7 @@ function Schedule(){
         document.querySelector('.event-creator-section')?.scrollIntoView({ behavior: 'smooth' });
     }, [subjects, events, isPastDate, hasOverlap, view]);
 
-
+    
     const handleSelectEvent = useCallback((event) => {
         if (!event || !event.start) return;
 
@@ -666,10 +704,12 @@ function Schedule(){
                                 startAccessor="start"
                                 endAccessor="end"
                                 style={{ height: 500 }}
-
                                 selectable={view !== 'month'} 
                                 onSelectSlot={handleSelectSlot}
                                 onSelectEvent={handleSelectEvent}
+                                onSelecting={handleSelecting}
+                                slotPropGetter={slotPropGetter}  
+                                dayPropGetter={dayPropGetter}    
 
                                 eventPropGetter={eventStyleGetter}
 
