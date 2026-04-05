@@ -29,19 +29,34 @@ function colorBySubjectId(subjects) {
   return m;
 }
 
-function normalizeGoal(dto, colorMap) {
+function nameBySubjectId(subjects) {
+  const m = new Map();
+  subjects.forEach((s) => m.set(Number(s.id), s.name));
+  return m;
+}
+
+function normalizeGoal(dto, colorMap, nameMap) {
   const sid = Number(dto.subjectId);
   const gt = (dto.goalType || "").toLowerCase();
+  // Backend: target = minutes (from goal form); status = sum of session activeDuration in seconds
+  const studiedSeconds = Number(dto.status);
   return {
     id: dto.goalId,
     subjectId: sid,
-    subjectName: dto.subjectName || "Subject",
+    subjectName: dto.subjectName || nameMap.get(sid) || "Subject",
     accent: colorMap.get(sid) || "#3B82F6",
     periodLabel: gt === "daily" ? "Today" : "This week",
     goalType: gt,
     targetMinutes: Number(dto.target),
-    studiedMinutes: Number(dto.status),
+    studiedSeconds,
   };
+}
+
+function formatStudiedForGoal(studiedSeconds) {
+  if (studiedSeconds < 60) return `${studiedSeconds} sec`;
+  const minutes = studiedSeconds / 60;
+  const rounded = minutes >= 10 ? Math.round(minutes) : Math.round(minutes * 10) / 10;
+  return `${rounded} min`;
 }
 
 function PlusIcon() {
@@ -114,16 +129,22 @@ function TargetIcon() {
   );
 }
 
-function goalProgressPercent(studied, target) {
-  if (target <= 0) return 0;
-  return Math.min(100, Math.round((studied / target) * 100));
+function goalProgressPercent(studiedSeconds, targetMinutes) {
+  const targetSec = targetMinutes * 60;
+  if (targetSec <= 0) return 0;
+  return Math.min(100, Math.round((studiedSeconds / targetSec) * 100));
 }
 
 function GoalCard({ goal, onDelete, deletingId }) {
-  const { accent, subjectName, periodLabel, targetMinutes, studiedMinutes } = goal;
-  const pct = goalProgressPercent(studiedMinutes, targetMinutes);
-  const completed = studiedMinutes >= targetMinutes;
-  const remaining = Math.max(0, targetMinutes - studiedMinutes);
+  const { accent, subjectName, periodLabel, targetMinutes, studiedSeconds } = goal;
+  const targetSeconds = targetMinutes * 60;
+  const pct = goalProgressPercent(studiedSeconds, targetMinutes);
+  const completed = studiedSeconds >= targetSeconds;
+  const remainingSeconds = Math.max(0, targetSeconds - studiedSeconds);
+  const remainingLabel =
+    remainingSeconds >= 60
+      ? `${Math.ceil(remainingSeconds / 60)} min`
+      : `${remainingSeconds} sec`;
   const busy = deletingId === goal.id;
 
   return (
@@ -151,7 +172,7 @@ function GoalCard({ goal, onDelete, deletingId }) {
         <div className="goal-progress-row">
           <span className="goal-progress-label">Progress</span>
           <span className="goal-progress-fraction">
-            {studiedMinutes} / {targetMinutes} min
+            {formatStudiedForGoal(studiedSeconds)} / {targetMinutes} min
           </span>
         </div>
         <div className="goal-progress-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Study progress">
@@ -172,7 +193,7 @@ function GoalCard({ goal, onDelete, deletingId }) {
         <div className="goal-status goal-status--info">
           <ArrowUpRightIcon />
           <div>
-            <strong>{remaining} minutes to go!</strong>
+            <strong>{remainingLabel} to go!</strong>
             <span> You&apos;re making progress!</span>
           </div>
         </div>
@@ -181,22 +202,26 @@ function GoalCard({ goal, onDelete, deletingId }) {
   );
 }
 
-function CreateGoalModal({ open, onClose, subjects, onSubmit }) {
+function CreateGoalModal({ open, onClose, eligibleSubjects, totalSubjectCount, onSubmit }) {
   const [subjectId, setSubjectId] = useState("");
   const [targetMinutes, setTargetMinutes] = useState(60);
   const [periodValue, setPeriodValue] = useState("weekly");
   const [saving, setSaving] = useState(false);
 
-  const selectedSubject = subjects.find((s) => String(s.id) === String(subjectId)) ?? subjects[0];
+  const selectedSubject =
+    eligibleSubjects.find((s) => String(s.id) === String(subjectId)) ?? eligibleSubjects[0];
+
+  const noSubjectsYet = totalSubjectCount === 0;
+  const everySubjectHasGoal = totalSubjectCount > 0 && eligibleSubjects.length === 0;
 
   useEffect(() => {
-    if (open && subjects.length > 0) {
-      setSubjectId(String(subjects[0].id));
+    if (open && eligibleSubjects.length > 0) {
+      setSubjectId(String(eligibleSubjects[0].id));
       setTargetMinutes(60);
       setPeriodValue("weekly");
       setSaving(false);
     }
-  }, [open, subjects]);
+  }, [open, eligibleSubjects]);
 
   const onKeyDown = useCallback(
     (e) => {
@@ -246,8 +271,12 @@ function CreateGoalModal({ open, onClose, subjects, onSubmit }) {
         </h2>
         <p className="goal-modal-subtitle">Set a study time target for a specific subject and time period.</p>
 
-        {subjects.length === 0 ? (
+        {noSubjectsYet ? (
           <p className="study-goals-inline-msg">Add subjects first, then you can attach goals to them.</p>
+        ) : everySubjectHasGoal ? (
+          <p className="study-goals-inline-msg">
+            You already have one study goal for each subject. Add another subject, or delete an existing goal, to create a new one.
+          </p>
         ) : (
           <form className="goal-modal-form" onSubmit={handleSubmit}>
             <div className="goal-modal-field">
@@ -257,7 +286,7 @@ function CreateGoalModal({ open, onClose, subjects, onSubmit }) {
               <div className="goal-modal-select-shell">
                 {selectedSubject && <span className="goal-modal-subject-dot" style={{ backgroundColor: selectedSubject.color }} aria-hidden />}
                 <select id="goal-subject" className="goal-modal-select" value={String(subjectId)} onChange={(e) => setSubjectId(e.target.value)}>
-                  {subjects.map((s) => (
+                  {eligibleSubjects.map((s) => (
                     <option key={s.id} value={String(s.id)}>
                       {s.name}
                     </option>
@@ -308,7 +337,7 @@ function CreateGoalModal({ open, onClose, subjects, onSubmit }) {
           </form>
         )}
 
-        {subjects.length === 0 && (
+        {(noSubjectsYet || everySubjectHasGoal) && (
           <div className="goal-modal-actions">
             <button type="button" className="goal-modal-btn goal-modal-btn--secondary" onClick={onClose}>
               Close
@@ -352,7 +381,8 @@ function StudyGoals() {
       return;
     }
     const colorMap = colorBySubjectId(subjectsRef.current);
-    setGoals(data.map((dto) => normalizeGoal(dto, colorMap)));
+    const nameMap = nameBySubjectId(subjectsRef.current);
+    setGoals(data.map((dto) => normalizeGoal(dto, colorMap, nameMap)));
   }, []);
 
   const refreshAll = useCallback(async () => {
@@ -381,7 +411,8 @@ function StudyGoals() {
       }
       const goalsData = await goalsRes.json();
       const colorMap = colorBySubjectId(mapped);
-      setGoals(Array.isArray(goalsData) ? goalsData.map((dto) => normalizeGoal(dto, colorMap)) : []);
+      const nameMap = nameBySubjectId(mapped);
+      setGoals(Array.isArray(goalsData) ? goalsData.map((dto) => normalizeGoal(dto, colorMap, nameMap)) : []);
     } catch (err) {
       setError(err.message || "Failed to load data.");
     } finally {
@@ -400,6 +431,9 @@ function StudyGoals() {
     window.addEventListener(SESSION_COMPLETED_EVENT, onSessionDone);
     return () => window.removeEventListener(SESSION_COMPLETED_EVENT, onSessionDone);
   }, [refreshGoalsFromApi]);
+
+  const subjectIdsWithGoals = new Set(goals.map((g) => Number(g.subjectId)));
+  const subjectsEligibleForNewGoal = subjects.filter((s) => !subjectIdsWithGoals.has(Number(s.id)));
 
   const openModal = () => setModalOpen(true);
   const closeModal = () => setModalOpen(false);
@@ -490,7 +524,13 @@ function StudyGoals() {
         )}
       </div>
 
-      <CreateGoalModal open={modalOpen} onClose={closeModal} subjects={subjects} onSubmit={handleCreate} />
+      <CreateGoalModal
+        open={modalOpen}
+        onClose={closeModal}
+        eligibleSubjects={subjectsEligibleForNewGoal}
+        totalSubjectCount={subjects.length}
+        onSubmit={handleCreate}
+      />
     </div>
   );
 }

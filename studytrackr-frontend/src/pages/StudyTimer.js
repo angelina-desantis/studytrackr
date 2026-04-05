@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'; // used to send the user back to
 import './styles/StudyTimer.css';
 import NavigationBar from '../components/NavigationBar';
 
+const API_BASE = 'http://localhost:8080';
+
 function StudyTimer() {
 
   // react-router hook so we can redirect after saving a reflection
@@ -61,7 +63,7 @@ function StudyTimer() {
           return;
         }
 
-        const response = await fetch('http://localhost:8080/api/subjects/get', {
+        const response = await fetch(`${API_BASE}/api/subjects/get`, {
           method: 'GET',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -160,7 +162,7 @@ function StudyTimer() {
 
       const now = new Date();
 
-      const response = await fetch('http://localhost:8080/api/sessions/create', {
+      const response = await fetch(`${API_BASE}/api/sessions/create`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -235,6 +237,35 @@ function StudyTimer() {
     }
   };
 
+  const syncGoalProgressForSubject = async (subjectId, durationSeconds) => {
+    const token = localStorage.getItem('token');
+    if (!token || subjectId == null || durationSeconds == null) return;
+    try {
+      const listRes = await fetch(`${API_BASE}/api/goals/get`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!listRes.ok) return;
+      const goals = await listRes.json();
+      if (!Array.isArray(goals)) return;
+      const sid = Number(subjectId);
+      const matching = goals.filter((g) => Number(g.subjectId) === sid);
+      await Promise.all(
+        matching.map((g) =>
+          fetch(`${API_BASE}/api/goals/update/status/${g.goalId}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ duration: durationSeconds }),
+          })
+        )
+      );
+    } catch (e) {
+      console.error('Could not sync study goals after session:', e);
+    }
+  };
+
   const handleSaveReflection = async () => {
     /*
       This function validates the reflection form and then sends a PATCH
@@ -273,13 +304,13 @@ function StudyTimer() {
       const body = {
         endTime: endTime.toISOString(),
         activeDuration: sessionData.duration, // seconds of the session
-        sessionNotes: sessionNotes,
+        sessionNotes: sessionNotes ?? '',
         energyLevel: energyMap[energyLevel],
         focusLevel: focusMap[focusLevel],
         reflectionNotes: reflection || '', // optional free-text field
       };
 
-      const response = await fetch(`http://localhost:8080/api/sessions/complete/${sessionId}`, {
+      const response = await fetch(`${API_BASE}/api/sessions/complete/${sessionId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -293,6 +324,8 @@ function StudyTimer() {
         alert(text || 'Unable to save reflection.');
         return;
       }
+
+      await syncGoalProgressForSubject(sessionData.subjectId, sessionData.duration);
 
       window.dispatchEvent(new CustomEvent('studytrackr-session-completed'));
 
