@@ -2,24 +2,27 @@
 
 StudyTrackr is a web application designed to help students organize their study habits, track time spent on different subjects, and maintain consistent study routines. Many students struggle to understand how much time they actually dedicate to each course, and StudyTrackr solves this by providing a clean, simple platform for users to create subjects, track study sessions, and view their progress over time.
 
-At the current stage of development, the project includes a fully-connected full-stack setup featuring a React frontend, a Spring Boot (Java) + Maven backend, and a PostgreSQL database. This allows the developers on our team to start building and testing features together.
+At the final stage of development, the project includes a fully-connected full-stack setup featuring a React frontend, a Spring Boot (Java) + Maven backend, and a PostgreSQL database. This allows users to start exploring the features on our website and track their study habits.
 
 ---
-## Features (Current Functionality)
-StudyTrackr currently implements the following core features: 
+## Final Features
+StudyTrackr supports the following core features: 
 - User Accounts and Authentication
 - Subject Management
 - Timed Study Session Creation
 - Mandatory Reflections After Each Session
 - Study Session Scheduling
 - Scheduled Sessions Calendar
+- Priority Sessions Tracking
 - Session History
+- Study Goal Tracking
+- Comprehensive Study Statistics Dashboard
 
 
 ---
 
 
-# Installation and Setup (Current Development Version)
+# Installation and Setup (Final Development Version)
 
 Follow these steps to run the project on your computer:
 
@@ -123,9 +126,9 @@ The front end will now start on the port below, and will connect to our backend 
 ---
 
 
-## Important notes for our developers:
+## Important notes:
 
-When working on the project each day:
+When running the project each day:
 
 1. Start PostgreSQL 
 2. Run the backend in Eclipse
