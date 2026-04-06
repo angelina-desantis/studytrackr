@@ -58,6 +58,9 @@ function NavigationBar() {
         <Link to="/schedule" style={{ textDecoration: "none" }}>
           <span style={linkSpan("/schedule")}>Schedule</span>
         </Link>
+        <Link to="/goals" style={{ textDecoration: "none" }}>
+          <span style={linkSpan("/goals")}>Goals</span>
+        </Link>
         <Link to="/profile" style={{ textDecoration: "none" }}>
           <span style={linkSpan("/profile")}>Profile</span>
         </Link>

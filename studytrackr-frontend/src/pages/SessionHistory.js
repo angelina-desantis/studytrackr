@@ -1,8 +1,8 @@
-
-
 import React, { useState, useEffect, useRef } from 'react';
 import './styles/SessionHistory.css';
 import NavigationBar from '../components/NavigationBar';
+
+const API_BASE = 'http://localhost:8080';
 
 function SessionHistory() {
 
@@ -41,25 +41,31 @@ function SessionHistory() {
 
   // Fetch session objects from the database
   useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
 
-    fetch("http://localhost:8080/api/sessions/get", {
+    fetch(`${API_BASE}/api/sessions/get`, {
       headers: {
-        Authorization: "Bearer " + localStorage.getItem("token")
-      }
+        Authorization: "Bearer " + token,
+      },
     })
-      .then(res => res.json())
-      .then(data => {
-
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load sessions");
+        return res.json();
+      })
+      .then((data) => {
+        if (!Array.isArray(data)) {
+          setSessions([]);
+          setFilteredSessions([]);
+          return;
+        }
         const sorted = [...data].sort(
           (a, b) => new Date(b.dateTime.startTime) - new Date(a.dateTime.startTime)
         );
-
         setSessions(sorted);
         setFilteredSessions(sorted);
-
       })
-      .catch(err => console.error("Failed to load sessions:", err));
-
+      .catch((err) => console.error("Failed to load sessions:", err));
   }, []);
 
   const groupedSessions = groupSessionsByDate(filteredSessions);
@@ -124,7 +130,7 @@ function SessionHistory() {
     try {
 
       // deletes the session object from the sessions table
-      const response = await fetch(`http://localhost:8080/api/sessions/delete/${sessionId}`, {
+      const response = await fetch(`${API_BASE}/api/sessions/delete/${sessionId}`, {
         method: "DELETE",
         headers: {
           Authorization: "Bearer " + localStorage.getItem("token")
@@ -241,7 +247,10 @@ function SessionHistory() {
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6l4 2" />
                             </svg>
                           </span>
-                          <span className="session-clock">{formatTime(session.dateTime.startTime)} - {formatTime(session.dateTime.endTime)}</span>
+                          <span className="session-clock">
+                            {formatTime(session.dateTime.startTime)}
+                            {session.dateTime.endTime ? ` - ${formatTime(session.dateTime.endTime)}` : " — in progress"}
+                          </span>
                           <span className="session-length">{formatDuration(session.activeDuration)}</span>
                         </div>
 
@@ -298,7 +307,9 @@ function SessionHistory() {
                   <div className="overview-field">
                     <span className="field-label">Completed:</span>
                     <span className="field-value">
-                      {new Date(selectedSession.dateTime.endTime).toLocaleString()}
+                      {selectedSession.dateTime?.endTime
+                        ? new Date(selectedSession.dateTime.endTime).toLocaleString()
+                        : "Session still in progress"}
                     </span>
                   </div>
 

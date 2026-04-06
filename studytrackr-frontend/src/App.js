@@ -12,6 +12,8 @@ import Schedule from "./pages/Schedule.js";
 import SubjectsPage from "./pages/Subjectspage.js";
 import SessionHistory from "./pages/SessionHistory.js";
 import Dashboard from "./pages/Dashboard.js";
+import StudyGoals from "./pages/StudyGoals.js";
+
 
 
 function App() {
@@ -24,8 +26,8 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/*Default Route*/}
-        <Route path="/" element={<LoginPage />} />
+        {/* Default: open app on Study Goals (skip login for local dev) */}
+        <Route path="/" element={<LoginPage/>} />
 
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<Register />} />
@@ -36,7 +38,7 @@ function App() {
         <Route path="/schedule" element={<PrivateRoute><Schedule/></PrivateRoute>}/>
         <Route path="/subjects" element={<PrivateRoute><SubjectsPage /></PrivateRoute>} />
         <Route path="/history" element={<PrivateRoute><SessionHistory /></PrivateRoute>} />
-        
+        <Route path="/goals" element={<PrivateRoute><StudyGoals /></PrivateRoute>} />
       </Routes>
     </BrowserRouter>
   );
