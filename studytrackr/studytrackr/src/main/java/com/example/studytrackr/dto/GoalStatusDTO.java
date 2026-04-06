@@ -1,12 +1,14 @@
 package com.example.studytrackr.dto;
 
-import lombok.Getter;
-import lombok.Setter;
-
-@Getter
-@Setter
 public class GoalStatusDTO {
 
     private long duration;
 
+    public long getDuration() {
+        return duration;
+    }
+
+    public void setDuration(long duration) {
+        this.duration = duration;
+    }
 }

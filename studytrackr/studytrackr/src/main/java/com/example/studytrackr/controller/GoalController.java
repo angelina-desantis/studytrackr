@@ -60,6 +60,7 @@ public class GoalController {
             GoalResponseDTO response = new GoalResponseDTO();
             response.setGoalId(g.getId());
             response.setSubjectId(g.getSubject().getId());
+            response.setSubjectName(g.getSubject().getName());
             response.setTarget(g.getTarget());
             response.setStatus(g.getStatus());
             response.setGoalType(g.getGoalType());
@@ -95,6 +96,12 @@ public class GoalController {
         if(!(subject.getUser().getId().equals(user.getId()))) {
             return ResponseEntity.badRequest()
                     .body("Unauthorized to create a study goal with this subject.");
+        }
+
+        // At most one study goal per subject for this user
+        if (goalRepository.existsByUserIdAndSubjectId(user.getId(), subject.getId())) {
+            return ResponseEntity.badRequest()
+                    .body("You already have a study goal for this subject.");
         }
 
         // Check that the target is positive
@@ -164,6 +171,7 @@ public class GoalController {
         GoalResponseDTO response = new GoalResponseDTO();
         response.setGoalId(goal.getId());
         response.setSubjectId(goal.getSubject().getId());
+        response.setSubjectName(goal.getSubject().getName());
         response.setTarget(goal.getTarget());
         response.setStatus(goal.getStatus());
         response.setGoalType(goal.getGoalType());
@@ -262,6 +270,11 @@ public class GoalController {
 
 
         if (!(goal.getSubject().getId().equals(subject.getId()))) {
+            if (goalRepository.existsByUserIdAndSubjectIdAndIdNot(user.getId(), subject.getId(), goalId)) {
+                return ResponseEntity.badRequest()
+                        .body("You already have a study goal for this subject.");
+            }
+
             goal.setSubject(subject);
 
             Long statusSoFar = sessionRepository.sumActiveDurationWithinWindow(goal.getDateTime().getStartTime(), goal.getDateTime().getEndTime(), user.getId(), subject.getName());
@@ -280,6 +293,7 @@ public class GoalController {
         GoalResponseDTO response = new GoalResponseDTO();
         response.setGoalId(goal.getId());
         response.setSubjectId(goal.getSubject().getId());
+        response.setSubjectName(goal.getSubject().getName());
         response.setTarget(goal.getTarget());
         response.setStatus(goal.getStatus());
         response.setGoalType(goal.getGoalType());
@@ -329,6 +343,7 @@ public class GoalController {
         GoalResponseDTO response = new GoalResponseDTO();
         response.setGoalId(goal.getId());
         response.setSubjectId(goal.getSubject().getId());
+        response.setSubjectName(goal.getSubject().getName());
         response.setTarget(goal.getTarget());
         response.setStatus(goal.getStatus());
         response.setGoalType(goal.getGoalType());
