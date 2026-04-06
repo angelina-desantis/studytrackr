@@ -909,7 +909,7 @@ function Dashboard() {
             >
               Start Study Session
             </button>
-            <button className="secondary-btn">Manage Goals</button>
+            <button className="secondary-btn" onClick={() => (window.location.href = "/goals")}>Manage Goals</button>
           </div>
         </div>
 
