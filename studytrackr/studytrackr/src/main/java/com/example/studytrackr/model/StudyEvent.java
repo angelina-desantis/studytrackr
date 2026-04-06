@@ -1,6 +1,8 @@
 package com.example.studytrackr.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
@@ -29,6 +31,8 @@ public class StudyEvent {
 
     @Embedded
     private Time dateTime;
+
+    private boolean priority;
 
     public Long getId() {
         return id;
@@ -60,5 +64,13 @@ public class StudyEvent {
 
     public void setDateTime(Time dateTime) {
         this.dateTime = dateTime;
+    }
+
+    public boolean isPriority() {
+        return priority;
+    }
+
+    public void setPriority(boolean priority) {
+        this.priority = priority;
     }
 }

@@ -327,7 +327,7 @@ function ProfilePage({}) {
         <div style={styles.buttonRow}>
           <button
             style={styles.cancelButton}
-            onClick={() => (window.location.href = "/timer")}
+            onClick={() => (window.location.href = "/dashboard")}
           >
             Back to Dashboard
           </button>

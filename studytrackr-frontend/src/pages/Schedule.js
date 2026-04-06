@@ -61,11 +61,22 @@ function Schedule(){
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
     const [showModal, setShowModal] = useState(false);
+    const [showCreateModal, setShowCreateModal] = useState(false); 
+    const [selectedSession, setSelectedSession] = useState(null);
+    const [previewSession, setPreviewSession] = useState(null);
     const [isCompleting, setIsCompleting] = useState(false);
+    const [isPriority, setIsPriority] = useState(false);
+    const [modalIsPriority, setModalIsPriority] = useState(false);
 
     const [modalStartDate, setModalStartDate] = useState(null);
     const [modalEndDate, setModalEndDate] = useState(null);
     const [modalSubjectId, setModalSubjectId] = useState(null);
+
+    //States for create modal
+    const [createSubjectId, setCreateSubjectId] = useState(null);
+    const [createStartDate, setCreateStartDate] = useState(null);
+    const [createEndDate, setCreateEndDate] = useState(null);
+    const [createIsPriority, setCreateIsPriority] = useState(false);
 
 
     useEffect(() => {
@@ -120,6 +131,7 @@ function Schedule(){
                     title: event.subjectName,
                     start,
                     end,
+                    priority: event.priority,
                     raw: event   // keep original for editing
                 };
             });
@@ -134,22 +146,119 @@ function Schedule(){
         }
     };
 
-    // Create new event
-    const createEvent = async () => {
-        if (!selectedSubjectId || !startDate || !endDate || !isSameDay(startDate, endDate)) {
+    const displayEvents = previewSession ? [...events, previewSession]: events;
+
+        const createEventFromModal = async () => {
+        if (!createSubjectId || !createStartDate || !createEndDate || !isSameDay(createStartDate, createEndDate)) {
             setErrorMessage("Please select a subject and valid start/end times");
+            return;
+        }
+        if (isNaN(createStartDate.getTime()) || isNaN(createEndDate.getTime())){
+            setErrorMessage("Invalid date values");
+            return;
+        }
+
+        if (createStartDate >= createEndDate){
+            setErrorMessage("End time must be after start time");
             return;
         }
 
         setLoading(true);
         try {
             const eventDTO = {
-                subjectId: parseInt(selectedSubjectId),
-                startTime: startDate.toISOString(),
-                endTime: endDate.toISOString()
+                subjectId: parseInt(createSubjectId),
+                startTime: createStartDate.toISOString(),
+                endTime: createEndDate.toISOString(),
+                priority: createIsPriority
             };
 
             console.log("Creating event with DTO:", eventDTO);
+
+            const data = await fetchWithAuth(`${API_URL}/events/create`, {
+                method: 'POST',
+                body: JSON.stringify(eventDTO)
+            });
+
+            console.log("Event created successfully:", data);
+
+            closeCreateModal();
+            await fetchEvents();
+            setErrorMessage("");
+        } catch (error) {
+            console.error("Error creating event:", error);
+            setErrorMessage(error.message || "Failed to create event");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+        const slotPropGetter = (date) => {
+        const now = new Date();
+
+        if (date < now) {
+            return {
+                style: {
+                    backgroundColor: "#f3f3f3",
+                    color: "#999",
+                    pointerEvents: "none",
+                    opacity: 0.6
+                }
+            };
+        }
+
+        return {};
+    };
+
+    const dayPropGetter = (date) => {
+        const now = new Date();
+
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const cellDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+        if (cellDate < today) {
+            return {
+                className: "past-date"
+            };
+        }
+
+        return {};
+    };
+
+    // Create new event from sidebar
+    const createEvent = async () => {
+        if (!selectedSubjectId || !startDate || !endDate || !isSameDay(startDate, endDate)) {
+            setErrorMessage("Please select a subject and valid start/end times");
+            return;
+        }
+        if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())){
+            setErrorMessage("Invalid date values");
+            return;
+        }
+        if(hasOverlap(startDate, endDate)){
+            setErrorMessage("This session overlaps with an existing session!")
+            return;
+        }
+
+        if (startDate >= endDate){
+            setErrorMessage("End time must be after start time");
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const startISO = startDate.toISOString();
+            const endISO = endDate.toISOString();
+            
+            const eventDTO = {
+                subjectId: parseInt(selectedSubjectId),
+                startTime: startDate.toISOString(),
+                endTime: endDate.toISOString(),
+                priority: isPriority
+            };
+
+            console.log("Creating event with DTO:", eventDTO);
+            console.log("Start date:", startDate.toString());
+            console.log("End date:", endDate.toString());
 
             const data = await fetchWithAuth(`${API_URL}/events/create`, {
                 method: 'POST',
@@ -162,6 +271,8 @@ function Schedule(){
             setSelectedSubjectId(null);
             setStartDate(null);
             setEndDate(null);
+            setIsPriority(false);
+            setPreviewSession(null);
 
             // Refresh events
             await fetchEvents();
@@ -182,6 +293,11 @@ function Schedule(){
             return;
         }
 
+        if(!modalSubjectId){
+            setErrorMessage("Please select a subject");
+            return;
+        }
+
         if (isNaN(modalStartDate.getTime()) || isNaN(modalEndDate.getTime())) {
             setErrorMessage("Invalid date values");
             return;
@@ -192,13 +308,20 @@ function Schedule(){
             return;
         }
 
+        // Check for overlap with other events
+        if (hasOverlap(modalStartDate, modalEndDate, selectedEvent.id)) {
+            setErrorMessage("Cannot update: This time slot overlaps with an existing session");
+            return;
+        }
+
         setLoading(true);
 
         try {
             const requestDTO = {
-                subjectId: modalSubjectId,  // keep same subject
+                subjectId: parseInt(modalSubjectId),
                 startTime: modalStartDate.toISOString(),
-                endTime: modalEndDate.toISOString()
+                endTime: modalEndDate.toISOString(),
+                priority: modalIsPriority
             };
 
             console.log("Updating event with DTO:", requestDTO);
@@ -246,9 +369,19 @@ function Schedule(){
 
     const isPastDate = (date) => {
         if (!date) return false;
-        const today = startOfDay(new Date());
-        return isBefore(date, today) && !isSameDay(date, today);
+        const now = new Date();
+        return date < now;
     };
+     const hasOverlap = (newStart, newEnd, ignoreEventId = null) => {
+        return events.some(event => {
+        // Ignore the event being edited
+        if (ignoreEventId && event.id === ignoreEventId) return false;
+
+        const existingStart = new Date(event.start);
+        const existingEnd = new Date(event.end);
+        return newStart < existingEnd && newEnd > existingStart;
+        });
+    };  
 
     // Custom event component with subject colors
     const EventComponent = useCallback(({ event }) => {
@@ -278,6 +411,16 @@ function Schedule(){
                 boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
             }}>
                 <strong>{event.title}</strong>
+                {event.priority && !isPast &&(
+                    <span style = {{
+                        marginLeft:'4px',
+                        fontSize: '15px',
+                        color: '#FFD700',
+                        textShadow: '0 0 2px rgba(0,0,0,0.5)'
+                    }}>
+                        ⭐
+                    </span>
+                    )}
             </div>
         );
     }, [subjects]);
@@ -287,14 +430,76 @@ function Schedule(){
         setSelectedEvent(null);
         setStartDate(null);
         setEndDate(null);
+        setModalSubjectId(null);
         setErrorMessage("");
         setIsCompleting(false);
+        setModalIsPriority(false);
+    };
+
+    const closeCreateModal = () => {
+        setShowCreateModal(false);
+        setCreateSubjectId(null);
+        setCreateStartDate(null);
+        setCreateEndDate(null);
+        setCreateIsPriority(false);
+        setPreviewSession(null);
+        setErrorMessage("");
     };
 
     const handleViewChange = (newView) => {
         setView(newView);
     };
 
+    const handleSelecting =({start, end}) => {
+        const now = new Date();
+            return start >= now;
+    };
+
+
+    const handleSelectSlot = useCallback(({ start, end }) => {
+        if (!start || !end) return;
+        
+        if (isPastDate(start)) {
+            alert("Cannot select past dates or times!");
+            return;
+        }
+        let finalEnd = end;
+        
+        if (hasOverlap(start, finalEnd)) {
+            alert("Cannot create overlapping session!");
+            return;
+        }
+        
+        // Check if user has any subjects
+        if (subjects.length === 0) {
+            alert("Please create a subject first before starting a session!");
+            return;
+        }
+    
+        if (start.getTime() === end.getTime()){
+            finalEnd = new Date(start);
+            finalEnd.setHours(finalEnd.getHours() + 1);
+        }
+        
+        // Set the start and end dates from the drag selection
+        setCreateStartDate(start);
+        setCreateEndDate(finalEnd);
+        setShowCreateModal(true);
+    
+        // Create preview session to show on calendar
+        setPreviewSession({
+            id: "preview",
+            title: "New Session",
+            start: start,
+            end: finalEnd,
+            priority: false
+        });
+        
+        // Scroll to the form
+        document.querySelector('.event-creator-section')?.scrollIntoView({ behavior: 'smooth' });
+    }, [subjects, events, isPastDate, hasOverlap, view]);
+
+    
     const handleSelectEvent = useCallback((event) => {
         if (!event || !event.start) return;
 
@@ -311,7 +516,8 @@ function Schedule(){
         // Load event times into the form
         setModalStartDate(new Date(event.start));
         setModalEndDate(new Date(event.end));
-        setModalSubjectId(event.raw.subjectId)
+        setModalSubjectId(event.raw.subjectId);
+        setModalIsPriority(event.priority || false);
 
         // Open modal for editing
         setShowModal(true);
@@ -461,6 +667,19 @@ function Schedule(){
                                             className="date-picker-input"
                                         />
                                     </div>
+                                    {/* Priority Checkbox */}
+                                    <div className="priority-check-group">
+                                        <label className="priority-label">
+                                            <input
+                                                type="checkbox"
+                                                checked={isPriority}
+                                                onChange={(e) => setIsPriority(e.target.checked)}
+                                                disabled={loading}
+                                                className="priority-checkbox"
+                                            />
+                                            <span>Mark as Priority</span>
+                                        </label>
+                                    </div>
 
                                     <button
                                         onClick={createEvent}
@@ -481,14 +700,16 @@ function Schedule(){
                         <div className="big-calendar-wrapper">
                             <Calendar
                                 localizer={localizer}
-                                events={events}
+                                events={displayEvents}
                                 startAccessor="start"
                                 endAccessor="end"
                                 style={{ height: 500 }}
-
-                                selectable={false} 
-                                onSelectSlot={null}
+                                selectable={view !== 'month'} 
+                                onSelectSlot={handleSelectSlot}
                                 onSelectEvent={handleSelectEvent}
+                                onSelecting={handleSelecting}
+                                slotPropGetter={slotPropGetter}  
+                                dayPropGetter={dayPropGetter}    
 
                                 eventPropGetter={eventStyleGetter}
 
@@ -508,7 +729,7 @@ function Schedule(){
                                 onView={handleViewChange}
 
                                 selectRange={false} 
-/>
+                                />
                         </div>
                     </div>
                 </div>
@@ -519,6 +740,23 @@ function Schedule(){
                 <div className="modal-overlay">
                     <div className="modal-content">
                         <h2>Edit Scheduled Session: {selectedEvent.title}</h2>
+                        {/* Subject Selection */}
+                        <div className = "date-picker-group">
+                            <label>Subject</label>
+                            <select
+                                value={modalSubjectId || ""}
+                                onChange={(e) => setModalSubjectId(e.target.value)}
+                                className="date-picker-input"
+                                disabled={loading}
+                            >         
+                            <option value="">Select a Subject</option>
+                                {subjects.map(subject => (
+                                    <option key={subject.id} value={subject.id}>
+                                        {subject.subjectName}
+                                    </option>
+                                ))}
+                            </select>                                                                   
+                        </div>
 
                         <div className="date-picker-group">
                             <label>Start Time</label>
@@ -585,7 +823,21 @@ function Schedule(){
                                 }}
                                 className="date-picker-input"
                             />
-                        </div>                     
+                        </div>
+
+                        {/*Priority Toggle*/} 
+                        <div className="priority-checkbox-group modal-priority">
+                            <label className="priority-label">
+                                <input
+                                    type="checkbox"
+                                    checked={modalIsPriority}
+                                    onChange={(e) => setModalIsPriority(e.target.checked)}
+                                    disabled={loading}
+                                    className="priority-checkbox"
+                                />
+                                <span>Mark as Priority</span>   
+                                </label>     
+                            </div>               
 
                         <div className="modal-buttons">
                             <button
@@ -617,8 +869,131 @@ function Schedule(){
                     </div>
                 </div>
             )}
+                        {/* Create Modal */}
+            {showCreateModal && (
+                <div className="modal-overlay">
+                    <div className="modal-content">
+                        <h2>Schedule New Study Session</h2>
+                        
+                        <div className="date-picker-group">
+                            <label>Subject</label>
+                            <select
+                                value={createSubjectId || ""}
+                                onChange={(e) => setCreateSubjectId(e.target.value)}
+                                className="date-picker-input"
+                                disabled={loading}
+                            >
+                                <option value="">Select a subject</option>
+                                {subjects.map(subject => (
+                                    <option key={subject.id} value={subject.id}>
+                                        {subject.subjectName}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="date-picker-group">
+                            <label>Start Time</label>
+                            <DatePicker
+                                selected={createStartDate}
+                                onChange={(date) => {
+                                    setCreateStartDate(date);
+                                    if (!createEndDate || !isSameDay(date, createEndDate)) {
+                                        const newEnd = new Date(date);
+                                        newEnd.setHours(date.getHours() + 1);
+                                        setCreateEndDate(newEnd);
+                                    }
+                                }}
+                                showTimeSelect
+                                timeFormat="HH:mm"
+                                timeIntervals={15}
+                                dateFormat="MMMM d, yyyy h:mm aa"
+                                placeholderText="Select start time"
+                                minDate={new Date()}
+                                filterTime={(time) => {
+                                    const now = new Date();
+                                    if (time.toDateString() === now.toDateString()){
+                                        return time > now;
+                                    }
+                                    return true;
+                                }}
+                                className="date-picker-input"
+                                disabled={loading}
+                            />
+                        </div>
+
+                        <div className="date-picker-group">
+                            <label>End Time</label>
+                            <DatePicker
+                                selected={createEndDate}
+                                onChange={(date) => {
+                                    if (!isSameDay(date, createStartDate)) {
+                                        const corrected = new Date(createStartDate);
+                                        corrected.setHours(date.getHours());
+                                        corrected.setMinutes(date.getMinutes());
+                                        setCreateEndDate(corrected);
+                                    } else {
+                                        setCreateEndDate(date);
+                                    }
+                                }}
+                                showTimeSelect
+                                timeFormat="HH:mm"
+                                timeIntervals={15}
+                                dateFormat="MMMM d, yyyy h:mm aa"
+                                placeholderText="Select end time"
+                                includeDates={createStartDate ? [createStartDate] : []}
+                                filterTime={(time) => {
+                                    const now = new Date();
+                                    if (createStartDate && time.toDateString() === createStartDate.toDateString()){
+                                        return time > createStartDate;
+                                    }
+                                    if (time.toDateString() === now.toDateString()){
+                                        return time > now;
+                                    }
+                                    return true;
+                                }}
+                                className="date-picker-input"
+                            />
+                        </div>
+
+                        <div className="priority-checkbox-group modal-priority">
+                            <label className="priority-label">
+                                <input
+                                    type="checkbox"
+                                    checked={createIsPriority}
+                                    onChange={(e) => setCreateIsPriority(e.target.checked)}
+                                    disabled={loading}
+                                    className="priority-checkbox"
+                                />
+                                <span>Mark as Priority Session ⭐</span>   
+                            </label>     
+                        </div>                
+
+                        <div className="modal-buttons">
+                            <button
+                                onClick={createEventFromModal}
+                                disabled={!createSubjectId || !createStartDate || loading}
+                                className="complete-btn"
+                            >
+                                {loading ? "Creating..." : "Create Session"}
+                            </button>
+
+                            <button
+                                className="cancel-btn"
+                                onClick={closeCreateModal}
+                                disabled={loading}
+                            >
+                                Cancel
+                            </button>
+                        </div>
+
+                        {errorMessage && <div className="error-message">{errorMessage}</div>}
+                    </div>
+                </div>
+            )}
         </>
     );
 }
+
 
 export default Schedule;

@@ -54,7 +54,7 @@ public class StudyEventController {
             time.setStartTime(e.getDateTime().getStartTime());
             time.setEndTime(e.getDateTime().getEndTime());
 
-            EventResponseDTO response = new EventResponseDTO(e.getId(), e.getSubject().getId(), e.getSubject().getName(), time);
+            EventResponseDTO response = new EventResponseDTO(e.getId(), e.getSubject().getId(), e.getSubject().getName(), time, e.isPriority());
 
             responseList.add(response);
         }
@@ -110,11 +110,12 @@ public class StudyEventController {
         newStudyEvent.setUser(user);
         newStudyEvent.setSubject(subject);
         newStudyEvent.setDateTime(time);
+        newStudyEvent.setPriority(requestDTO.isPriority());
 
         studyEventRepository.save(newStudyEvent);
 
         // Convert the event to an EventResponse
-        EventResponseDTO response = new EventResponseDTO(newStudyEvent.getId(), subject.getId(), subject.getName(), time);
+        EventResponseDTO response = new EventResponseDTO(newStudyEvent.getId(), subject.getId(), subject.getName(), time, newStudyEvent.isPriority());
 
         return ResponseEntity.ok(response);
     }
@@ -179,11 +180,12 @@ public class StudyEventController {
 
         studyEvent.setSubject(subject);
         studyEvent.setDateTime(time);
+        studyEvent.setPriority(requestDTO.isPriority());
 
         studyEventRepository.save(studyEvent);
 
         // Convert to DTO
-        EventResponseDTO response = new EventResponseDTO(studyEvent.getId(), subject.getId(), subject.getName(), time);
+        EventResponseDTO response = new EventResponseDTO(studyEvent.getId(), subject.getId(), subject.getName(), time, studyEvent.isPriority());
 
         return ResponseEntity.ok(response);
     }

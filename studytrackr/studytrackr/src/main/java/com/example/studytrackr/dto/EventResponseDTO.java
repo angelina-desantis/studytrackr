@@ -1,6 +1,8 @@
 package com.example.studytrackr.dto;
 
 import com.example.studytrackr.model.Time;
+import lombok.Getter;
+import lombok.Setter;
 
 public class EventResponseDTO {
 
@@ -8,12 +10,14 @@ public class EventResponseDTO {
     private Long subjectId;
     private String subjectName;
     private Time dateTime;
+    private boolean priority;
 
-    public EventResponseDTO(Long eventId, Long subjectId, String subjectName, Time dateTime) {
+    public EventResponseDTO(Long eventId, Long subjectId, String subjectName, Time dateTime, boolean priority) {
         this.eventId = eventId;
         this.subjectId = subjectId;
         this.subjectName = subjectName;
         this.dateTime = dateTime;
+        this.priority = priority;
     }
 
     public Long getEventId() {
@@ -46,5 +50,13 @@ public class EventResponseDTO {
 
     public void setDateTime(Time dateTime) {
         this.dateTime = dateTime;
+    }
+
+    public boolean isPriority() {
+        return priority;
+    }
+
+    public void setPriority(boolean priority) {
+        this.priority = priority;
     }
 }
